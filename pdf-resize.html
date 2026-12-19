@@ -196,7 +196,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const sleep = () => new Promise(r => setTimeout(r, 0));
-const MAXPX = 2600;
+const MAXPX = 3200;   // ज़्यादा रेज़ोल्यूशन = साफ़ अक्षर
 let files = [];
 let nid = 0;
 let sel = 'auto';
@@ -212,7 +212,7 @@ function cloneCanvas(c){ const n=document.createElement('canvas'); n.width=c.wid
 function totalPages(){ return files.reduce((s,f)=>s+f.pages.length,0); }
 
 // ---- साइज़ चिप्स ----
-const opts=[['auto','ऑटो'],['50','50 KB'],['100','100 KB'],['200','200 KB'],['300','300 KB'],['500','500 KB'],['1024','1 MB'],['custom','✏️ कस्टम']];
+const opts=[['auto','ऑटो (सबसे साफ़)'],['50','50 KB'],['100','100 KB'],['200','200 KB'],['300','300 KB'],['500','500 KB'],['1024','1 MB'],['2048','2 MB'],['5120','5 MB'],['custom','✏️ कस्टम']];
 opts.forEach(([v,t])=>{
   const b=document.createElement('button'); b.className='chip'+(v===sel?' on':''); b.textContent=t; b.dataset.v=v;
   b.onclick=()=>{ sel=v; document.querySelectorAll('#chips .chip').forEach(x=>x.classList.toggle('on',x.dataset.v===v)); const c=$('custom'); c.classList.toggle('hidden',v!=='custom'); c.classList.toggle('flex',v==='custom'); };
@@ -289,7 +289,7 @@ async function loadPdf(file){
   for(let i=1;i<=pdf.numPages;i++){
     const page=await pdf.getPage(i);
     const v1=page.getViewport({scale:1});
-    const S=Math.min(2, MAXPX/Math.max(v1.width,v1.height));
+    const S=Math.min(3, MAXPX/Math.max(v1.width,v1.height));
     const vp=page.getViewport({scale:S});
     const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
     const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
@@ -803,7 +803,7 @@ function prepare(){
     if(p.img && a4){
       const land=src.width>src.height;
       const pw=land?841.89:595.28, ph=land?595.28:841.89;
-      const k=2.2;
+      const k=4;
       jobItems.push({src, cf:p.cf, fl, a4:true, pw, ph, cw:Math.round(pw*k), ch:Math.round(ph*k)});
     } else {
       jobItems.push({src, cf:p.cf, fl, a4:false, pw:p.w, ph:p.h, cw:src.width, ch:src.height});
@@ -817,7 +817,7 @@ function renderAtScale(f){
     const W=Math.max(16,Math.round(it.cw*f)), H=Math.max(16,Math.round(it.ch*f));
     if(it.a4){
       const m=Math.max(4,Math.round(20*f));
-      const s=Math.min((W-2*m)/it.src.width, (H-2*m)/it.src.height);
+      const s=Math.min(1,(W-2*m)/it.src.width, (H-2*m)/it.src.height);
       const dw=Math.max(8,Math.round(it.src.width*s)), dh=Math.max(8,Math.round(it.src.height*s));
       const docImg = (f===1 && it.cf && it.cf.width===dw && it.cf.height===dh)
         ? it.cf
@@ -916,7 +916,7 @@ $('go').addEventListener('click', async ()=>{
       showBar(45); await sleep();
       const canvases=renderAtScale(1);
       showBar(75); await sleep();
-      out=buildPdf(encodeJpegs(canvases,0.9));
+      out=buildPdf(encodeJpegs(canvases,0.95));
     } else {
       const scales=[1,0.85,0.7,0.55,0.45,0.35,0.28,0.2,0.15,0.1];
       for(let si=0;si<scales.length;si++){
