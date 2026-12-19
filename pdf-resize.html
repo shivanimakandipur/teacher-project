@@ -200,7 +200,7 @@ const MAXPX = 2600;
 let files = [];
 let nid = 0;
 let sel = 'auto';
-let base = [], sizes = [];
+let base = [], sizes = [], bflt = [];
 
 function status(t, cls){ const s=$('status'); s.textContent=t; s.className='mt-3 text-sm leading-relaxed text-slate-700 '+(cls||''); }
 function fmt(b){ return b>=1048576 ? (b/1048576).toFixed(2)+' MB' : (b/1024).toFixed(1)+' KB'; }
@@ -327,7 +327,7 @@ function downscale(c,max){
 }
 // कागज़ की रोशनी का अनुमान (पृष्ठभूमि) — छोटे ग्रिड पर अधिकतम फ़िल्टर, फिर बड़ा कर के चिकना
 function paperBackground(src){
-  const cell=24, sw=Math.max(2,Math.ceil(src.width/cell)), sh=Math.max(2,Math.ceil(src.height/cell));
+  const cell=Math.max(8,Math.round(Math.max(src.width,src.height)/100)), sw=Math.max(2,Math.ceil(src.width/cell)), sh=Math.max(2,Math.ceil(src.height/cell));
   const sm=document.createElement('canvas'); sm.width=sw; sm.height=sh;
   const sx=sm.getContext('2d'); sx.imageSmoothingQuality='high'; sx.drawImage(src,0,0,sw,sh);
   const id=sx.getImageData(0,0,sw,sh), d=id.data;
@@ -368,7 +368,7 @@ function applyFilter(src,name){
       const l=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
       let v=255*l/Math.max(bg[i*4],60);
       if(name==='docs') v=cl((v-95)/(238-95)*255);
-      else v = v<178 ? 0 : 255;
+      else v = cl((v/255-0.70)/(0.88-0.70)*255); // नरम थ्रेशोल्ड: हल्की स्याही भी काली, किनारे चिकने
       d[i*4]=d[i*4+1]=d[i*4+2]=v;
     }
   }
@@ -546,31 +546,40 @@ $('edDone').onclick=async()=>{
    PDF बनाना
    ===================================================== */
 function prepare(){
-  base=[]; sizes=[];
+  base=[]; sizes=[]; bflt=[];
   const a4=$('pmode').value==='a4';
   files.forEach(f=>f.pages.forEach(p=>{
-    const src=p.cf||p.c;
+    const src=p.c, fl=p.filter||'orig';
     if(p.img && a4){
       const land=src.width>src.height;
       const pw=land?841.89:595.28, ph=land?595.28:841.89;
-      const k=1.8;
+      const k=2.2;
       const c=document.createElement('canvas'); c.width=Math.round(pw*k); c.height=Math.round(ph*k);
       const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
       const m=20, s=Math.min((c.width-2*m)/src.width,(c.height-2*m)/src.height);
       const dw=src.width*s, dh=src.height*s;
-      x.drawImage(src,(c.width-dw)/2,(c.height-dh)/2,dw,dh);
-      base.push(c); sizes.push([pw,ph]);
-    } else { base.push(src); sizes.push([p.w,p.h]); }
+      x.imageSmoothingQuality='high'; x.drawImage(src,(c.width-dw)/2,(c.height-dh)/2,dw,dh);
+      base.push(c); sizes.push([pw,ph]); bflt.push(fl);
+    } else { base.push(src); sizes.push([p.w,p.h]); bflt.push(fl); }
   }));
 }
 
+function resample(c,w,h){
+  let cur=c;
+  while(cur.width/2>w && cur.height/2>h){
+    const n=document.createElement('canvas'); n.width=Math.max(1,Math.round(cur.width/2)); n.height=Math.max(1,Math.round(cur.height/2));
+    const x=n.getContext('2d'); x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high'; x.drawImage(cur,0,0,n.width,n.height); cur=n;
+  }
+  const t=document.createElement('canvas'); t.width=w; t.height=h;
+  const x=t.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,w,h);
+  x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high'; x.drawImage(cur,0,0,w,h);
+  return t;
+}
 function makeJpegs(f,q){
-  return base.map(c=>{
-    const t=document.createElement('canvas');
-    t.width=Math.max(1,Math.round(c.width*f)); t.height=Math.max(1,Math.round(c.height*f));
-    const x=t.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,t.width,t.height);
-    x.drawImage(c,0,0,t.width,t.height);
-    return t.toDataURL('image/jpeg',q);
+  return base.map((c,i)=>{
+    const t=resample(c,Math.max(1,Math.round(c.width*f)),Math.max(1,Math.round(c.height*f)));
+    // फ़िल्टर अंतिम साइज़ पर लगता है, ताकि पतले अक्षर छोटा करने पर गायब/धुंधले न हों
+    return applyFilter(t,bflt[i]).toDataURL('image/jpeg',q);
   });
 }
 const estimate = arr => arr.reduce((s,d)=>s+(d.length-23)*0.75,0)+1500*arr.length+3000;
