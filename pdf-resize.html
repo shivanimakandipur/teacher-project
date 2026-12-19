@@ -325,51 +325,80 @@ function downscale(c,max){
   const n=document.createElement('canvas'); n.width=Math.max(1,Math.round(c.width*s)); n.height=Math.max(1,Math.round(c.height*s));
   const x=n.getContext('2d'); x.imageSmoothingQuality='high'; x.drawImage(c,0,0,n.width,n.height); return n;
 }
-// कागज़ की रोशनी का अनुमान (पृष्ठभूमि) — छोटे ग्रिड पर अधिकतम फ़िल्टर, फिर बड़ा कर के चिकना
+// कागज़ की रोशनी व रंग का अनुमान (लोकल, हर रंग-चैनल अलग) — छोटे ग्रिड पर अधिकतम फ़िल्टर, फिर बड़ा कर के चिकना
 function paperBackground(src){
-  const cell=Math.max(8,Math.round(Math.max(src.width,src.height)/100)), sw=Math.max(2,Math.ceil(src.width/cell)), sh=Math.max(2,Math.ceil(src.height/cell));
+  const cell=Math.max(8,Math.round(Math.max(src.width,src.height)/100));
+  const sw=Math.max(3,Math.ceil(src.width/cell)), sh=Math.max(3,Math.ceil(src.height/cell));
   const sm=document.createElement('canvas'); sm.width=sw; sm.height=sh;
   const sx=sm.getContext('2d'); sx.imageSmoothingQuality='high'; sx.drawImage(src,0,0,sw,sh);
   const id=sx.getImageData(0,0,sw,sh), d=id.data;
-  const g=new Float32Array(sw*sh);
-  for(let i=0;i<sw*sh;i++) g[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
-  const R=2, m=new Float32Array(sw*sh);
-  for(let y=0;y<sh;y++) for(let x=0;x<sw;x++){
-    let mx=0;
-    for(let yy=Math.max(0,y-R);yy<=Math.min(sh-1,y+R);yy++) for(let xx=Math.max(0,x-R);xx<=Math.min(sw-1,x+R);xx++){ const v=g[yy*sw+xx]; if(v>mx) mx=v; }
-    m[y*sw+x]=mx;
+  const R=2, N=sw*sh;
+  for(let ch=0;ch<3;ch++){
+    const m=new Float32Array(N), m2=new Float32Array(N);
+    for(let y=0;y<sh;y++) for(let x=0;x<sw;x++){
+      let mx=0;
+      for(let yy=Math.max(0,y-R);yy<=Math.min(sh-1,y+R);yy++) for(let xx=Math.max(0,x-R);xx<=Math.min(sw-1,x+R);xx++){ const v=d[(yy*sw+xx)*4+ch]; if(v>mx) mx=v; }
+      m[y*sw+x]=mx;
+    }
+    // 3x3 औसत से चिकना करना (परछाईं की सीमा पर झटका न आए)
+    for(let y=0;y<sh;y++) for(let x=0;x<sw;x++){
+      let t=0,c=0;
+      for(let yy=Math.max(0,y-1);yy<=Math.min(sh-1,y+1);yy++) for(let xx=Math.max(0,x-1);xx<=Math.min(sw-1,x+1);xx++){ t+=m[yy*sw+xx]; c++; }
+      m2[y*sw+x]=t/c;
+    }
+    for(let i=0;i<N;i++) d[i*4+ch]=m2[i];
   }
-  for(let i=0;i<sw*sh;i++){ const v=m[i]; d[i*4]=d[i*4+1]=d[i*4+2]=v; d[i*4+3]=255; }
+  for(let i=0;i<N;i++) d[i*4+3]=255;
   sx.putImageData(id,0,0);
   const big=document.createElement('canvas'); big.width=src.width; big.height=src.height;
   const bx=big.getContext('2d'); bx.imageSmoothingEnabled=true; bx.imageSmoothingQuality='high'; bx.drawImage(sm,0,0,big.width,big.height);
   return bx.getImageData(0,0,big.width,big.height).data;
 }
+// 3x3 बॉक्स ब्लर (शार्पनिंग के लिए)
+function boxBlur(L,w,h){
+  const t=new Float32Array(w*h), o=new Float32Array(w*h);
+  for(let y=0;y<h;y++){ const r=y*w; for(let x=0;x<w;x++){ const a=L[r+(x>0?x-1:x)], b=L[r+x], c=L[r+(x<w-1?x+1:x)]; t[r+x]=(a+b+c)/3; } }
+  for(let y=0;y<h;y++){ const y0=(y>0?y-1:y)*w, y1=y*w, y2=(y<h-1?y+1:y)*w; for(let x=0;x<w;x++) o[y1+x]=(t[y0+x]+t[y1+x]+t[y2+x])/3; }
+  return o;
+}
 function applyFilter(src,name){
   if(name==='orig') return src;
-  const c=document.createElement('canvas'); c.width=src.width; c.height=src.height;
+  const w=src.width, h=src.height, n=w*h;
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
   const x=c.getContext('2d'); x.drawImage(src,0,0);
-  const id=x.getImageData(0,0,c.width,c.height), d=id.data, n=c.width*c.height;
-  const cl=v=>v<0?0:v>255?255:v;
-  if(name==='photo' || name==='color'){
-    const sat = name==='photo' ? 1.15 : 1.35, k = name==='photo' ? 1.1 : 1.05, b = name==='photo' ? 4 : 10;
-    let bg=null;
-    if(name==='color') bg=paperBackground(src);
+  const id=x.getImageData(0,0,w,h), d=id.data;
+  const cl=v=>v<0?0:v>1?1:v;
+  const ss=(a,b,v)=>{ const t=v<=a?0:v>=b?1:(v-a)/(b-a); return t*t*(3-2*t); };
+  // 1) व्हाइट-बैलेंस + लोकल रोशनी बराबर: हर पिक्सेल को अपने आसपास के कागज़ के रंग से भाग देना
+  const bg=paperBackground(src);
+  const NR=new Float32Array(n), NG=new Float32Array(n), NB=new Float32Array(n), L=new Float32Array(n);
+  for(let i=0;i<n;i++){
+    const k=i*4;
+    const r=Math.min(1.2,d[k]/Math.max(bg[k],70)), g=Math.min(1.2,d[k+1]/Math.max(bg[k+1],70)), b=Math.min(1.2,d[k+2]/Math.max(bg[k+2],70));
+    NR[i]=r; NG[i]=g; NB[i]=b; L[i]=0.299*r+0.587*g+0.114*b;
+  }
+  // 2) हल्की शार्पनिंग (किनारे उभारने के लिए)
+  const blur=boxBlur(L,w,h);
+  if(name==='docs' || name==='bw'){
+    const amt = name==='bw' ? 1.0 : 0.8;
     for(let i=0;i<n;i++){
-      let r=d[i*4],g=d[i*4+1],bl=d[i*4+2];
-      if(bg){ const f=255/Math.max(bg[i*4],60); r*=f; g*=f; bl*=f; }
-      const l=0.299*r+0.587*g+0.114*bl;
-      r=l+(r-l)*sat; g=l+(g-l)*sat; bl=l+(bl-l)*sat;
-      d[i*4]=cl((r-128)*k+128+b); d[i*4+1]=cl((g-128)*k+128+b); d[i*4+2]=cl((bl-128)*k+128+b);
+      const l=L[i]+amt*(L[i]-blur[i]);
+      const v = name==='docs' ? Math.pow(cl((l-0.28)/0.62),1.4)   // कागज़ शुद्ध सफ़ेद, स्याही गहरी
+                              : ss(0.48,0.80,l);                  // नरम कर्व: पतली मात्राएँ न टूटें
+      const o=cl(v)*255; d[i*4]=d[i*4+1]=d[i*4+2]=o;
     }
-  } else { // docs / bw
-    const bg=paperBackground(src);
+  } else { // photo / color: असली रंग रखते हुए कागज़ सफ़ेद, स्याही गहरी
+    const sat = name==='photo' ? 1.10 : 1.12;
+    const lo = name==='photo' ? 0.05 : 0.10, span = name==='photo' ? 0.92 : 0.84, gam = name==='photo' ? 1.35 : 1.25;
+    const amt = 0.5;
     for(let i=0;i<n;i++){
-      const l=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
-      let v=255*l/Math.max(bg[i*4],60);
-      if(name==='docs') v=cl((v-95)/(238-95)*255);
-      else v = cl((v/255-0.70)/(0.88-0.70)*255); // नरम थ्रेशोल्ड: हल्की स्याही भी काली, किनारे चिकने
-      d[i*4]=d[i*4+1]=d[i*4+2]=v;
+      const dl=amt*(L[i]-blur[i]);
+      let r=NR[i]+dl, g=NG[i]+dl, b=NB[i]+dl;
+      const l=0.299*r+0.587*g+0.114*b;
+      r=l+(r-l)*sat; g=l+(g-l)*sat; b=l+(b-l)*sat;
+      d[i*4]  =Math.pow(cl((r-lo)/span),gam)*255;
+      d[i*4+1]=Math.pow(cl((g-lo)/span),gam)*255;
+      d[i*4+2]=Math.pow(cl((b-lo)/span),gam)*255;
     }
   }
   x.putImageData(id,0,0);
