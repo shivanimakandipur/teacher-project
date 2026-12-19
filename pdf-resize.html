@@ -86,7 +86,7 @@
       <!-- 2. पेज संपादन -->
       <div id="pagesCard" class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
         <h2 class="text-sm font-bold text-emerald-800 mb-1 flex items-center gap-1.5"><span>🗂️</span> पेज देखें व संपादित करें</h2>
-        <p class="text-[11px] text-slate-500 mb-3 pb-2 border-b border-slate-100">किसी पेज पर दबाएँ: घुमाएँ, क्रॉप, बॉर्डर एडजस्ट, और मूल / फ़ोटो / डॉक्स / B&amp;W / रंगीन फ़िल्टर।</p>
+        <p class="text-[11px] text-slate-500 mb-3 pb-2 border-b border-slate-100">किसी पेज पर दबाएँ: घुमाएँ, क्रॉप, बॉर्डर एडजस्ट, और मूल / फ़ोटो / डॉक्स फ़िल्टर, और हर एक रंगीन या B&amp;W में।</p>
         <div id="pages" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
       </div>
 
@@ -158,7 +158,7 @@
       <div id="edBusy" class="absolute inset-0 hidden items-center justify-center bg-black/50 text-white font-bold text-sm">⏳ प्रोसेस हो रही है...</div>
     </div>
     <div id="edViewBar" class="bg-teal-600 text-white">
-      <div id="edFilters" class="flex gap-2 overflow-x-auto px-3 py-2"></div>
+      <div id="edFilters" class="px-3 py-2 space-y-2"></div>
       <div class="flex border-t border-white/20">
         <button class="tbtn" id="edRotL"><span class="i">↺</span>बाएँ घुमाएँ</button>
         <button class="tbtn" id="edRotR"><span class="i">↻</span>दाएँ घुमाएँ</button>
@@ -324,7 +324,8 @@ $('file').addEventListener('change', async e=>{
 /* =====================================================
    स्कैन फ़िल्टर इंजन (मूल / फ़ोटो / डॉक्स / B&W / रंगीन)
    ===================================================== */
-const FILTERS=[['orig','मूल'],['photo','फ़ोटो'],['docs','डॉक्स'],['bw','B&W'],['color','रंगीन']];
+const MODES=[['orig','मूल'],['photo','फ़ोटो'],['docs','डॉक्स']];
+// फ़िल्टर नाम = मोड या मोड_bw  (जैसे: orig, orig_bw, photo, photo_bw, docs, docs_bw)
 
 function resample(c,w,h){
   let cur=c;
@@ -459,7 +460,27 @@ function percentileFromHist(hist,total,p){
   return 1;
 }
 
+function toGray(src){
+  const c=document.createElement('canvas'); c.width=src.width; c.height=src.height;
+  const x=c.getContext('2d'); x.drawImage(src,0,0);
+  const id=x.getImageData(0,0,c.width,c.height), d=id.data;
+  for(let i=0;i<d.length;i+=4){ const l=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]; d[i]=d[i+1]=d[i+2]=l; }
+  x.putImageData(id,0,0);
+  return c;
+}
+// हर मोड का रंगीन व B&W रूप
 function applyFilter(src,name,cachedBg){
+  switch(name){
+    case 'orig':     return src;
+    case 'orig_bw':  return toGray(src);                                  // मूल का B&W (सादा ग्रे)
+    case 'photo':    return applyCore(src,'photo',cachedBg);              // फ़ोटो रंगीन
+    case 'photo_bw': return toGray(applyCore(src,'photo',cachedBg));      // फ़ोटो B&W
+    case 'docs':     return applyCore(src,'color',cachedBg);              // डॉक्स रंगीन स्कैन
+    case 'docs_bw':  return applyCore(src,'bw',cachedBg);                 // डॉक्स B&W (प्रिंट जैसा साफ़)
+    default:         return applyCore(src,name,cachedBg);
+  }
+}
+function applyCore(src,name,cachedBg){
   if(name==='orig') return src;
   const w=src.width, h=src.height, n=w*h;
   const c=document.createElement('canvas'); c.width=w; c.height=h;
@@ -586,11 +607,26 @@ function applyFilter(src,name,cachedBg){
 let ed=null;   // {p, wc, wf, isBase, small, smallBg}
 let edMode='view', cropper=null, cropUrl=null;
 
-FILTERS.forEach(([v,t])=>{
-  const b=document.createElement('button'); b.className='chip'; b.textContent=t; b.dataset.v=v;
-  b.onclick=()=>{ if(!ed) return; ed.wf=v; renderPrev(); };
-  $('edFilters').appendChild(b);
-});
+(function buildFilterUI(){
+  const box=$('edFilters');
+  const row1=document.createElement('div'); row1.className='flex gap-2 overflow-x-auto';
+  const row2=document.createElement('div'); row2.className='flex gap-2';
+  const mk=(row,k,t)=>{ const b=document.createElement('button'); b.className='chip'; b.textContent=t; b.dataset.k=k; row.appendChild(b); return b; };
+  MODES.forEach(([v,t])=>{ mk(row1,'m:'+v,t).onclick=()=>{ if(!ed) return; ed.wf=v+(isBw(ed.wf)?'_bw':''); renderPrev(); }; });
+  mk(row2,'v:c','🎨 रंगीन').onclick=()=>{ if(!ed) return; ed.wf=baseMode(ed.wf); renderPrev(); };
+  mk(row2,'v:bw','⚫ B&W').onclick=()=>{ if(!ed) return; ed.wf=baseMode(ed.wf)+'_bw'; renderPrev(); };
+  box.appendChild(row1); box.appendChild(row2);
+})();
+function isBw(f){ return /_bw$/.test(f); }
+function baseMode(f){ return f.replace(/_bw$/,''); }
+function markChips(){
+  if(!ed) return;
+  const m=baseMode(ed.wf), bw=isBw(ed.wf);
+  document.querySelectorAll('#edFilters .chip').forEach(x=>{
+    const k=x.dataset.k;
+    x.classList.toggle('on', k==='m:'+m || (k==='v:bw'&&bw) || (k==='v:c'&&!bw));
+  });
+}
 
 function invalidateEdCache(){ if(ed){ ed.small=null; ed.smallBg=null; } }
 
@@ -612,7 +648,7 @@ function renderPrev(){
   const out = ed.wf==='orig' ? ed.small : applyFilter(ed.small,ed.wf,ed.smallBg);
   const pv=$('pgPrev'); pv.width=out.width; pv.height=out.height;
   pv.getContext('2d').drawImage(out,0,0);
-  document.querySelectorAll('#edFilters .chip').forEach(x=>x.classList.toggle('on',x.dataset.v===ed.wf));
+  markChips();
 }
 function setEdMode(m){
   edMode=m;
