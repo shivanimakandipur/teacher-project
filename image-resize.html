@@ -25,23 +25,28 @@
     .entry b { display:block; font-size:17px; color:#0f172a; }
     .entry span.s { display:block; font-size:12px; color:#94a3b8; margin-top:2px; }
     .ico { flex:none; width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:26px; color:#fff; }
-    .item { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid #e2e8f0; border-radius:12px; margin-top:8px; background:#f8fafc; }
-    .item canvas, .item img { flex:none; width:64px; height:64px; border-radius:8px; background:#fff; border:1px solid #e2e8f0; object-fit:contain; }
-    .item .nm { font-size:12.5px; font-weight:600; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .item small { display:block; color:#64748b; font-weight:400; font-size:11.5px; }
-    .item .acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
-    .item .acts button, .item .acts a { padding:5px 9px; border-radius:8px; background:#e2e8f0; font-size:12px; font-weight:700; color:#0f172a; text-decoration:none; }
-    .item .acts .x { background:#fee2e2; color:#b91c1c; }
-    .item .acts .g { background:#16a34a; color:#fff; }
-    #status.err { color:#b91c1c; font-weight:600; }
-    #status.ok { color:#15803d; font-weight:700; }
+
+    /* संपादन स्क्रीन */
+    #pvBox { position:relative; height:58vh; min-height:280px; max-height:720px; border-radius:14px; overflow:hidden;
+      background-color:#e2e8f0; background-image:linear-gradient(45deg,#cbd5e1 25%,transparent 25%),linear-gradient(-45deg,#cbd5e1 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#cbd5e1 75%),linear-gradient(-45deg,transparent 75%,#cbd5e1 75%);
+      background-size:16px 16px; background-position:0 0,0 8px,8px -8px,-8px 0; }
+    #pvOrig, #pvNew { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+    #pvBusy { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(15,23,42,.35); color:#fff; font-weight:700; font-size:14px; }
+    .thumb { flex:none; width:58px; height:58px; border-radius:10px; border:2px solid #e2e8f0; background:#fff; overflow:hidden; }
+    .thumb.on { border-color:#059669; box-shadow:0 0 0 2px #a7f3d0; }
+    .thumb canvas { width:100%; height:100%; display:block; }
+    .tb { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; color:#fff; font-size:11px; font-weight:700; }
+    .tb span.i { font-size:20px; line-height:1; }
+    .tb.save { background:#16a34a; }
+    .tb:active { background:rgba(255,255,255,.15); }
     #cropModal .cwrap { height:60vh; background:#111; }
     #cropModal img { max-width:100%; display:block; }
+    #sheetPanel { max-height:88vh; overflow:auto; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
 
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
       <a href="index.html" class="flex items-center gap-2.5">
         <div class="bg-emerald-600 text-white font-extrabold text-base px-2.5 py-1.5 rounded-lg shadow-sm">DM</div>
@@ -53,21 +58,19 @@
       <nav class="flex items-center gap-5 text-sm font-medium text-slate-600">
         <a href="index.html" class="hover:text-emerald-600 transition">← होम पोर्टल</a>
         <a href="pdf-resize.html" class="hidden sm:inline hover:text-emerald-600 transition">PDF साइज़ टूल</a>
-        <a href="about.html" class="hidden sm:inline hover:text-emerald-600 transition">हमारे बारे में</a>
       </nav>
     </div>
   </header>
 
-  <main class="max-w-3xl mx-auto px-3 sm:px-4 py-6 flex-grow w-full">
+  <main id="main" class="max-w-3xl mx-auto px-3 sm:px-4 py-5 flex-grow w-full">
 
-    <div class="border-b border-slate-200 pb-3 mb-5">
-      <h1 class="text-xl font-bold text-slate-900 flex items-center gap-2"><span>🖼️</span> फ़ोटो रिसाइज़, क्रॉप एवं कन्वर्ट</h1>
-      <p class="text-xs text-slate-500 mt-0.5">फ़ोटो चुनें या खींचें, क्रॉप करें, मनचाहे KB में बदलें या JPG ↔ PNG कन्वर्ट करें</p>
-    </div>
+    <!-- ===== शुरुआती स्क्रीन ===== -->
+    <section id="start">
+      <div class="border-b border-slate-200 pb-3 mb-5">
+        <h1 class="text-xl font-bold text-slate-900 flex items-center gap-2"><span>🖼️</span> फ़ोटो रिसाइज़, क्रॉप एवं कन्वर्ट</h1>
+        <p class="text-xs text-slate-500 mt-0.5">फ़ोटो चुनें या खींचें, क्रॉप करें, मनचाहे KB में बदलें या JPG ↔ PNG कन्वर्ट करें</p>
+      </div>
 
-    <div class="space-y-4">
-
-      <!-- शुरुआत -->
       <div class="bg-white border border-slate-200 rounded-2xl px-5 py-2 shadow-sm">
         <label class="entry" for="inPick" onclick="entryKind='resize'">
           <div><b>फ़ोटो चुनें</b><span class="s">पुरानी फ़ोटो चुनें – और रिसाइज़ / क्रॉप / छोटी करें</span></div>
@@ -81,124 +84,165 @@
           <div><b>फ़ोटो कन्वर्ट करें</b><span class="s">फ़ोटो चुनें – और दूसरे फ़ॉर्मेट (JPG / PNG / WEBP) में बदलें</span></div>
           <div class="ico" style="background:#ff9800">🔁</div>
         </label>
-        <input type="file" id="inPick" accept="image/*" multiple class="hidden">
-        <input type="file" id="inCam" accept="image/*" capture="environment" class="hidden">
-        <input type="file" id="inConv" accept="image/*" multiple class="hidden">
-        <input type="file" id="inRep" accept="image/*" class="hidden">
       </div>
 
-      <!-- चुनी हुई फ़ोटो -->
-      <div id="itemsCard" class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-        <h2 class="text-sm font-bold text-emerald-800 pb-2 border-b border-slate-100 flex items-center gap-1.5"><span>🗂️</span> आपकी फ़ोटो</h2>
-        <div id="list"></div>
+      <div id="seo" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm mt-6 text-[13px] leading-relaxed text-slate-600">
+        <h3 class="font-extrabold text-emerald-800 text-base mb-2 border-l-4 border-emerald-600 pl-2">फ़ोटो का साइज़ KB में कैसे बदलें?</h3>
+        <p>फॉर्म, आधार, प्रमाणपत्र और हस्ताक्षर अपलोड करते समय अक्सर 20 KB, 50 KB, 100 KB जैसी सीमा होती है। यहाँ फ़ोटो चुनते ही वह बड़ी स्क्रीन पर खुलती है। नीचे के बटनों से घुमाएँ, क्रॉप करें, "साइज़" में अपना KB लिखें और सेव करें। "बदलें" बटन से उसी जगह दूसरी फ़ोटो रखी जा सकती है, चुना हुआ साइज़ वही रहता है।</p>
+        <p class="mt-2">सारा काम आपके डिवाइस में होता है, फ़ोटो कहीं अपलोड नहीं होती। पहली बार क्रॉप लाइब्रेरी के लिए इंटरनेट चाहिए। PNG में क्वालिटी से साइज़ नहीं घटता, इसलिए KB की सीमा के लिए पिक्सल घटाए जाते हैं।</p>
+      </div>
+    </section>
+
+    <input type="file" id="inPick" accept="image/*" multiple class="hidden">
+    <input type="file" id="inCam" accept="image/*" capture="environment" class="hidden">
+    <input type="file" id="inConv" accept="image/*" multiple class="hidden">
+    <input type="file" id="inRep" accept="image/*" class="hidden">
+
+    <!-- ===== संपादन स्क्रीन ===== -->
+    <section id="editor" class="hidden pb-28">
+      <div class="flex items-center gap-2 mb-3">
+        <button id="back" class="shrink-0 w-10 h-10 rounded-full bg-white border border-slate-200 text-lg font-bold shadow-sm">←</button>
+        <div class="min-w-0 flex-1">
+          <div id="eName" class="font-bold text-sm text-slate-900 truncate">फ़ोटो</div>
+          <div id="eMeta" class="text-[11px] text-slate-500 truncate"></div>
+        </div>
+        <button id="addMore" class="shrink-0 px-3 h-10 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">➕ और फ़ोटो</button>
       </div>
 
-      <!-- आउटपुट विकल्प -->
-      <div id="optCard" class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-        <h2 class="text-sm font-bold text-emerald-800 mb-3 pb-2 border-b border-slate-100 flex items-center gap-1.5"><span>📐</span> साइज़ चुनें</h2>
-        <div class="flex flex-wrap gap-2" id="tabs"></div>
+      <div id="strip" class="flex gap-2 overflow-x-auto pb-2 mb-2 hidden"></div>
 
-        <div class="mt-4">
-          <div id="p-easy" class="panel"><div class="flex flex-wrap gap-2" id="c-easy"></div></div>
+      <div id="pvBox">
+        <canvas id="pvOrig"></canvas>
+        <img id="pvNew" alt="" class="hidden">
+        <div id="pvBusy">⏳ प्रोसेस हो रही है...</div>
+        <div class="absolute top-2 left-2 flex gap-1.5 z-10">
+          <button id="vOrig" class="chip" style="padding:5px 12px;font-size:12px">मूल</button>
+          <button id="vNew" class="chip on" style="padding:5px 12px;font-size:12px">बदलाव के बाद</button>
+        </div>
+        <div id="pvBadge" class="absolute bottom-2 left-2 right-2 z-10 text-center">
+          <span id="pvBadgeTxt" class="inline-block bg-black/70 text-white text-xs font-bold px-3 py-1.5 rounded-full"></span>
+        </div>
+      </div>
 
-          <div id="p-pct" class="panel hidden">
-            <div class="flex flex-wrap gap-2" id="c-pct"></div>
-            <div class="mt-3"><label class="lbl">कस्टम प्रतिशत (%)</label><input type="number" id="pctC" min="1" max="500" placeholder="जैसे 60" class="field"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
+        <button id="sumBtn" class="flex-1 min-w-0 text-left bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-sm">
+          <span class="block text-[10px] font-bold text-slate-400 uppercase">चुनी हुई सेटिंग (बदलने के लिए दबाएँ)</span>
+          <span id="sumTxt" class="block text-sm font-bold text-slate-900 truncate">मूल आकार</span>
+        </button>
+        <button id="resetCur" class="shrink-0 px-3 py-2.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">↩ मूल</button>
+        <button id="delCur" class="shrink-0 px-3 py-2.5 rounded-xl bg-red-50 text-xs font-bold text-red-700">🗑️ हटाएँ</button>
+      </div>
+      <div id="msg" class="mt-2 text-xs leading-relaxed text-slate-600"></div>
+      <button id="saveAll" class="hidden w-full mt-2 bg-blue-900 text-white font-bold py-2.5 rounded-xl text-sm">⬇️ सभी फ़ोटो सेव करें</button>
+    </section>
+
+  </main>
+
+  <!-- नीचे का टूलबार -->
+  <div id="toolbar" class="hidden fixed bottom-0 inset-x-0 z-50 bg-blue-600 shadow-[0_-4px_14px_rgba(0,0,0,.2)]">
+    <div class="max-w-3xl mx-auto flex">
+      <button class="tb" id="tbRot"><span class="i">↻</span>घुमाएँ</button>
+      <button class="tb" id="tbCrop"><span class="i">✂️</span>क्रॉप</button>
+      <button class="tb" id="tbSize"><span class="i">📐</span>साइज़</button>
+      <button class="tb" id="tbRep"><span class="i">🔄</span>बदलें</button>
+      <button class="tb save" id="tbSave"><span class="i">⬇️</span>सेव</button>
+    </div>
+  </div>
+
+  <!-- साइज़ शीट -->
+  <div id="sheet" class="hidden fixed inset-0 z-[80]">
+    <div id="sheetBg" class="absolute inset-0 bg-black/50"></div>
+    <div id="sheetPanel" class="absolute bottom-0 inset-x-0 bg-white rounded-t-2xl p-5 max-w-3xl mx-auto">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+        <h2 class="text-base font-bold text-emerald-800">📐 साइज़ चुनें</h2>
+        <button id="sheetClose" class="px-4 py-1.5 rounded-full bg-emerald-600 text-white text-sm font-bold">ठीक है</button>
+      </div>
+
+      <div class="flex flex-wrap gap-2" id="tabs"></div>
+
+      <div class="mt-4">
+        <div id="p-easy" class="panel"><div class="flex flex-wrap gap-2" id="c-easy"></div></div>
+
+        <div id="p-pct" class="panel hidden">
+          <div class="flex flex-wrap gap-2" id="c-pct"></div>
+          <div class="mt-3"><label class="lbl">कस्टम प्रतिशत (%)</label><input type="number" id="pctC" min="1" max="500" placeholder="जैसे 60" class="field"></div>
+        </div>
+
+        <div id="p-wh" class="panel hidden">
+          <div class="flex flex-wrap gap-2" id="c-wh"></div>
+          <div class="grid grid-cols-2 gap-3 mt-3">
+            <div><label class="lbl">चौड़ाई (px)</label><input type="number" id="whW" min="1" class="field" placeholder="चौड़ाई"></div>
+            <div><label class="lbl">ऊँचाई (px)</label><input type="number" id="whH" min="1" class="field" placeholder="ऊँचाई"></div>
           </div>
+          <p class="text-[11px] text-slate-500 mt-1">एक ही खाना भरें तो दूसरा अनुपात से अपने-आप बनेगा।</p>
+        </div>
 
-          <div id="p-wh" class="panel hidden">
-            <div class="flex flex-wrap gap-2" id="c-wh"></div>
-            <div class="grid grid-cols-2 gap-3 mt-3">
-              <div><label class="lbl">चौड़ाई (px)</label><input type="number" id="whW" min="1" class="field" placeholder="चौड़ाई"></div>
-              <div><label class="lbl">ऊँचाई (px)</label><input type="number" id="whH" min="1" class="field" placeholder="ऊँचाई"></div>
-            </div>
-            <p class="text-[11px] text-slate-500 mt-1">एक ही खाना भरें तो दूसरा अनुपात से अपने-आप बनेगा।</p>
-          </div>
-
-          <div id="p-size" class="panel hidden">
-            <div class="flex flex-wrap gap-2" id="c-size"></div>
-            <div class="grid grid-cols-3 gap-3 mt-3">
-              <div class="col-span-2"><label class="lbl">कस्टम साइज़</label><input type="number" id="szV" min="1" class="field" placeholder="जैसे 150" inputmode="decimal"></div>
-              <div><label class="lbl">इकाई</label><select id="szU" class="field"><option value="1">KB</option><option value="1024">MB</option></select></div>
-            </div>
-          </div>
-
-          <div id="p-res" class="panel hidden">
-            <div class="grid grid-cols-2 gap-3">
-              <div><label class="lbl">चौड़ाई (px)</label><input type="number" id="rsW" min="1" class="field" placeholder="चौड़ाई"></div>
-              <div><label class="lbl">ऊँचाई (px)</label><input type="number" id="rsH" min="1" class="field" placeholder="ऊँचाई"></div>
-            </div>
-            <div class="mt-3"><label class="lbl">फ़ाइल साइज़ (KB)</label><input type="number" id="rsV" min="1" class="field" placeholder="जैसे 100" inputmode="decimal"></div>
-          </div>
-
-          <div id="p-print" class="panel hidden">
-            <div class="grid grid-cols-2 gap-3">
-              <div><label class="lbl">चौड़ाई</label><input type="number" id="prW" min="0.1" step="any" class="field" placeholder="जैसे 35" inputmode="decimal"></div>
-              <div><label class="lbl">ऊँचाई</label><input type="number" id="prH" min="0.1" step="any" class="field" placeholder="जैसे 45" inputmode="decimal"></div>
-              <div><label class="lbl">इकाई</label><select id="prU" class="field"><option value="mm">mm</option><option value="cm">cm</option><option value="in">inch</option></select></div>
-              <div><label class="lbl">DPI (क्वालिटी)</label><select id="prD" class="field"><option value="150">150</option><option value="300" selected>300</option><option value="600">600</option></select></div>
-            </div>
-          </div>
-
-          <div id="p-keep" class="panel hidden">
-            <p class="text-sm text-slate-600">फ़ोटो का आकार वही रहेगा, सिर्फ़ नीचे चुना गया फ़ॉर्मेट बदलेगा।</p>
+        <div id="p-size" class="panel hidden">
+          <div class="flex flex-wrap gap-2" id="c-size"></div>
+          <div class="grid grid-cols-3 gap-3 mt-3">
+            <div class="col-span-2"><label class="lbl">कस्टम साइज़</label><input type="number" id="szV" min="1" class="field" placeholder="जैसे 150" inputmode="decimal"></div>
+            <div><label class="lbl">इकाई</label><select id="szU" class="field"><option value="1">KB</option><option value="1024">MB</option></select></div>
           </div>
         </div>
 
-        <div id="fitRow" class="mt-4 hidden">
-          <label class="lbl">नाप में बैठाने का तरीका</label>
-          <select id="fit" class="field">
-            <option value="contain">फिट करें (बिना खिंचाव, पूरी फ़ोटो)</option>
-            <option value="cover">बीच से काटकर ठीक नाप (पासपोर्ट फ़ोटो जैसा)</option>
-            <option value="stretch">खींचकर ठीक नाप</option>
+        <div id="p-res" class="panel hidden">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="lbl">चौड़ाई (px)</label><input type="number" id="rsW" min="1" class="field" placeholder="चौड़ाई"></div>
+            <div><label class="lbl">ऊँचाई (px)</label><input type="number" id="rsH" min="1" class="field" placeholder="ऊँचाई"></div>
+          </div>
+          <div class="mt-3"><label class="lbl">फ़ाइल साइज़ (KB)</label><input type="number" id="rsV" min="1" class="field" placeholder="जैसे 100" inputmode="decimal"></div>
+        </div>
+
+        <div id="p-print" class="panel hidden">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="lbl">चौड़ाई</label><input type="number" id="prW" min="0.1" step="any" class="field" placeholder="जैसे 35" inputmode="decimal"></div>
+            <div><label class="lbl">ऊँचाई</label><input type="number" id="prH" min="0.1" step="any" class="field" placeholder="जैसे 45" inputmode="decimal"></div>
+            <div><label class="lbl">इकाई</label><select id="prU" class="field"><option value="mm">mm</option><option value="cm">cm</option><option value="in">inch</option></select></div>
+            <div><label class="lbl">DPI (क्वालिटी)</label><select id="prD" class="field"><option value="150">150</option><option value="300" selected>300</option><option value="600">600</option></select></div>
+          </div>
+        </div>
+
+        <div id="p-keep" class="panel hidden">
+          <p class="text-sm text-slate-600">फ़ोटो का आकार वही रहेगा। नीचे फ़ॉर्मेट चुनकर सिर्फ़ कन्वर्ट कर सकते हैं।</p>
+        </div>
+      </div>
+
+      <div id="fitRow" class="mt-4 hidden">
+        <label class="lbl">नाप में बैठाने का तरीका</label>
+        <select id="fit" class="field">
+          <option value="contain">फिट करें (बिना खिंचाव, पूरी फ़ोटो)</option>
+          <option value="cover">बीच से काटकर ठीक नाप (पासपोर्ट फ़ोटो जैसा)</option>
+          <option value="stretch">खींचकर ठीक नाप</option>
+        </select>
+      </div>
+
+      <div id="qualRow" class="mt-4">
+        <label class="lbl">क्वालिटी: <span id="qv">90</span>%</label>
+        <input type="range" id="qual" min="40" max="100" value="90" class="w-full accent-emerald-600">
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-4">
+        <div>
+          <label class="lbl">आउटपुट फ़ॉर्मेट</label>
+          <select id="fmt" class="field">
+            <option value="auto">वही जो मूल फ़ोटो का है</option>
+            <option value="image/jpeg">JPG</option>
+            <option value="image/png">PNG</option>
+            <option value="image/webp">WEBP</option>
           </select>
         </div>
-
-        <div id="qualRow" class="mt-4">
-          <label class="lbl">क्वालिटी: <span id="qv">90</span>%</label>
-          <input type="range" id="qual" min="40" max="100" value="90" class="w-full accent-emerald-600">
+        <div>
+          <label class="lbl">फ़ाइल का नाम (खाली छोड़ें तो अपने-आप)</label>
+          <input type="text" id="fname" placeholder="जैसे: फोटो_आधार" autocomplete="off" class="field">
         </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-4">
-          <div>
-            <label class="lbl">आउटपुट फ़ॉर्मेट</label>
-            <select id="fmt" class="field">
-              <option value="auto">वही जो मूल फ़ोटो का है</option>
-              <option value="image/jpeg">JPG</option>
-              <option value="image/png">PNG</option>
-              <option value="image/webp">WEBP</option>
-            </select>
-          </div>
-          <div>
-            <label class="lbl">फ़ाइल का नाम (खाली छोड़ें तो अपने-आप)</label>
-            <input type="text" id="fname" placeholder="जैसे: फोटो_आधार" autocomplete="off" class="field">
-          </div>
-        </div>
-
-        <label id="padRow" class="flex items-start gap-2 mt-4 text-xs text-slate-600 cursor-pointer">
-          <input type="checkbox" id="pad" checked class="mt-0.5 accent-emerald-600">
-          <span>ठीक उसी साइज़ (KB) की फ़ाइल बनाएँ (साइज़ बढ़ाने के लिए ज़रूरी)</span>
-        </label>
-
-        <button id="go" class="w-full mt-5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white font-bold py-3 rounded-xl text-sm transition shadow-sm">तैयार करें</button>
-        <progress id="bar" value="0" max="100" class="w-full mt-3 hidden"></progress>
-        <div id="status" class="mt-3 text-sm leading-relaxed text-slate-700"></div>
       </div>
 
-      <!-- नतीजे -->
-      <div id="resCard" class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-        <h2 class="text-sm font-bold text-emerald-800 pb-2 border-b border-slate-100 flex items-center gap-1.5"><span>✅</span> तैयार फ़ोटो</h2>
-        <div id="results"></div>
-        <button id="dlAll" class="hidden w-full mt-4 bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 rounded-xl text-sm transition">⬇️ सभी डाउनलोड करें</button>
-      </div>
+      <label id="padRow" class="flex items-start gap-2 mt-4 text-xs text-slate-600 cursor-pointer">
+        <input type="checkbox" id="pad" checked class="mt-0.5 accent-emerald-600">
+        <span>ठीक उसी साइज़ (KB) की फ़ाइल बनाएँ (साइज़ बढ़ाने के लिए ज़रूरी)</span>
+      </label>
     </div>
-
-    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm mt-8 text-[13px] leading-relaxed text-slate-600">
-      <h3 class="font-extrabold text-emerald-800 text-base mb-2 border-l-4 border-emerald-600 pl-2">फ़ोटो का साइज़ KB में कैसे बदलें?</h3>
-      <p>फॉर्म, आधार, प्रमाणपत्र और हस्ताक्षर अपलोड करते समय अक्सर 20 KB, 50 KB, 100 KB जैसी सीमा होती है। यहाँ फ़ोटो चुनें, ज़रूरत हो तो घुमाएँ या क्रॉप करें, फिर "फ़ाइल साइज़" में अपना KB लिखें। "बदलें" बटन से किसी फ़ोटो की जगह दूसरी फ़ोटो रखी जा सकती है, चुना हुआ साइज़ वही रहता है।</p>
-      <p class="mt-2">सारा काम आपके डिवाइस में होता है, फ़ोटो कहीं अपलोड नहीं होती। पहली बार क्रॉप लाइब्रेरी के लिए इंटरनेट चाहिए। PNG में क्वालिटी से साइज़ नहीं घटता, इसलिए KB की सीमा के लिए फ़ोटो का आकार (पिक्सल) घटाया जाता है।</p>
-    </div>
-  </main>
+  </div>
 
   <!-- क्रॉप विंडो -->
   <div id="cropModal" class="fixed inset-0 z-[100] hidden flex-col bg-black/90 p-3">
@@ -211,7 +255,7 @@
     </div>
   </div>
 
-  <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
+  <footer id="foot" class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
     <div class="max-w-5xl mx-auto px-4">
       <div class="flex flex-wrap justify-center gap-4 md:gap-6 mb-3 font-medium text-slate-600">
         <a href="index.html" class="hover:text-emerald-600 transition">होम</a>
@@ -230,21 +274,29 @@
 const $ = id => document.getElementById(id);
 const sleep = () => new Promise(r => setTimeout(r, 0));
 const MAXPX = 4000;
-let items = [], nid = 0, entryKind = 'resize', mode = 'size';
+let items = [], nid = 0, entryKind = 'resize', mode = 'keep', curId = null;
 let sel = { easy:'med', pct:'50', wh:'800', size:'100' };
-let repId = null, cropper = null, cropId = null, cropUrl = null;
-let outputs = [];
+let repId = null, cropper = null, cropUrl = null;
+let viewMode = 'new', token = 0, timer = null;
 
-function status(t, cls){ const s=$('status'); s.textContent=t; s.className='mt-3 text-sm leading-relaxed text-slate-700 '+(cls||''); }
+const cur = () => items.find(z => z.id === curId);
 function fmt(b){ return b>=1048576 ? (b/1048576).toFixed(2)+' MB' : (b/1024).toFixed(1)+' KB'; }
-function showBar(v){ $('bar').classList.remove('hidden'); if(v!==undefined) $('bar').value=v; }
-function hideBar(){ $('bar').classList.add('hidden'); }
+function msg(t, cls){ const m=$('msg'); m.textContent=t||''; m.className='mt-2 text-xs leading-relaxed '+(cls||'text-slate-600'); }
 
-// ---------- टैब व चिप्स ----------
-const TABS=[['size','फ़ाइल साइज़'],['easy','आसान'],['pct','प्रतिशत %'],['wh','चौड़ाई × ऊँचाई'],['res','रेज़ोल्यूशन + साइज़'],['print','प्रिंट (mm/cm/inch)'],['keep','सिर्फ़ कन्वर्ट']];
+// ---------- स्क्रीन बदलना ----------
+function showEditor(on){
+  $('start').classList.toggle('hidden', on);
+  $('editor').classList.toggle('hidden', !on);
+  $('toolbar').classList.toggle('hidden', !on);
+  $('foot').classList.toggle('hidden', on);
+  window.scrollTo(0,0);
+}
+
+// ---------- शीट, टैब व चिप्स ----------
+const TABS=[['size','फ़ाइल साइज़'],['easy','आसान'],['pct','प्रतिशत %'],['wh','चौड़ाई × ऊँचाई'],['res','रेज़ोल्यूशन + साइज़'],['print','प्रिंट (mm/cm/inch)'],['keep','मूल साइज़ / कन्वर्ट']];
 TABS.forEach(([m,t])=>{
   const b=document.createElement('button'); b.className='tab'; b.textContent=t; b.dataset.m=m;
-  b.onclick=()=>setMode(m); $('tabs').appendChild(b);
+  b.onclick=()=>{ setMode(m); changed(true); }; $('tabs').appendChild(b);
 });
 function setMode(m){
   mode=m;
@@ -252,7 +304,7 @@ function setMode(m){
   document.querySelectorAll('.panel').forEach(p=>p.classList.add('hidden'));
   $('p-'+m).classList.remove('hidden');
   $('fitRow').classList.toggle('hidden', !['wh','res','print'].includes(m));
-  const tgt = (m==='size'||m==='res');
+  const tgt=(m==='size'||m==='res');
   $('qualRow').classList.toggle('hidden', tgt);
   $('padRow').classList.toggle('hidden', !tgt);
 }
@@ -264,6 +316,7 @@ function makeChips(id, list, key){
       if(key==='wh'){ $('whW').value=v; $('whH').value=''; }
       if(key==='pct') $('pctC').value='';
       if(key==='size') $('szV').value='';
+      changed(true);
     };
     $(id).appendChild(b);
   });
@@ -275,10 +328,17 @@ makeChips('c-size',[['20','20 KB'],['50','50 KB'],['100','100 KB'],['200','200 K
 ['pctC','szV'].forEach(id=>$(id).addEventListener('input',()=>{
   const k=id==='pctC'?'c-pct':'c-size';
   if($(id).value) document.querySelectorAll('#'+k+' .chip').forEach(x=>x.classList.remove('on'));
+  changed(true);
 }));
-$('whW').addEventListener('input',()=>document.querySelectorAll('#c-wh .chip').forEach(x=>x.classList.remove('on')));
-$('qual').addEventListener('input',()=>$('qv').textContent=$('qual').value);
-setMode('size');
+$('whW').addEventListener('input',()=>{ document.querySelectorAll('#c-wh .chip').forEach(x=>x.classList.remove('on')); changed(true); });
+['whH','rsW','rsH','rsV','prW','prH','szU','prU','prD','fit','fmt','pad','fname'].forEach(id=>$(id).addEventListener('input',()=>changed(true)));
+$('qual').addEventListener('input',()=>{ $('qv').textContent=$('qual').value; changed(true); });
+setMode('keep');
+
+function openSheet(){ $('sheet').classList.remove('hidden'); }
+function closeSheet(){ $('sheet').classList.add('hidden'); }
+$('tbSize').onclick=openSheet; $('sumBtn').onclick=openSheet;
+$('sheetClose').onclick=closeSheet; $('sheetBg').onclick=closeSheet;
 
 // ---------- फ़ोटो लोड ----------
 async function fileToCanvas(file){
@@ -295,71 +355,145 @@ function cloneCanvas(c){ const n=document.createElement('canvas'); n.width=c.wid
 
 async function addFiles(list){
   if(!list.length) return;
-  status('फ़ोटो पढ़ी जा रही हैं...');
+  const first = items.length===0;
   for(const f of list){
-    if(!f.type.startsWith('image/')){ status(f.name+' इमेज नहीं है।','err'); continue; }
+    if(!f.type.startsWith('image/')){ continue; }
     try{
       const cv=await fileToCanvas(f);
-      items.push({id:++nid,name:f.name,type:f.type,bytes:f.size,orig:cloneCanvas(cv),cv});
-    }catch(err){ status(f.name+' नहीं खुली: '+err.message,'err'); }
+      const it={id:++nid,name:f.name,type:f.type,bytes:f.size,orig:cloneCanvas(cv),cv,out:null};
+      items.push(it); curId=it.id;
+    }catch(err){}
   }
-  if(entryKind==='convert'){ setMode('keep'); if($('fmt').value==='auto') $('fmt').value='image/png'; }
-  else if(mode==='keep') setMode('size');
-  renderItems();
-  status(items.length?'तैयार। साइज़ चुनकर "तैयार करें" दबाएँ।':'');
+  if(!items.length) return;
+  if(first){
+    if(entryKind==='convert'){ setMode('keep'); $('fmt').value='image/png'; changed(false); }
+    else { setMode('keep'); }
+  }
+  curId = items[items.length-1].id;
+  showEditor(true); renderAll();
+  if(entryKind==='resize' && first) setTimeout(openSheet,250);
 }
-$('inPick').onchange=e=>{ const l=[...e.target.files]; e.target.value=''; addFiles(l); };
-$('inCam').onchange=e=>{ const l=[...e.target.files]; e.target.value=''; addFiles(l); };
-$('inConv').onchange=e=>{ const l=[...e.target.files]; e.target.value=''; addFiles(l); };
+['inPick','inCam','inConv'].forEach(id=>$(id).onchange=e=>{ const l=[...e.target.files]; e.target.value=''; addFiles(l); });
+$('addMore').onclick=()=>{ entryKind='resize'; $('inPick').click(); };
 
-// ---------- सूची ----------
+// ---------- प्रदर्शन ----------
+function drawOrig(){
+  const it=cur(); const c=$('pvOrig'); if(!it) return;
+  const s=Math.min(1,1400/Math.max(it.cv.width,it.cv.height));
+  c.width=Math.round(it.cv.width*s); c.height=Math.round(it.cv.height*s);
+  const x=c.getContext('2d'); x.clearRect(0,0,c.width,c.height); x.drawImage(it.cv,0,0,c.width,c.height);
+}
 function thumbCanvas(src){
-  const t=document.createElement('canvas'); t.width=64; t.height=64;
-  const x=t.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,64,64);
-  const s=Math.min(64/src.width,64/src.height); const w=src.width*s,h=src.height*s;
-  x.drawImage(src,(64-w)/2,(64-h)/2,w,h); return t;
+  const t=document.createElement('canvas'); t.width=116; t.height=116;
+  const x=t.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,116,116);
+  const s=Math.min(116/src.width,116/src.height); const w=src.width*s,h=src.height*s;
+  x.drawImage(src,(116-w)/2,(116-h)/2,w,h); return t;
 }
-function renderItems(){
-  const L=$('list'); L.innerHTML='';
+function renderStrip(){
+  const S=$('strip'); S.innerHTML='';
+  S.classList.toggle('hidden', items.length<2);
   items.forEach(it=>{
-    const d=document.createElement('div'); d.className='item';
+    const d=document.createElement('div'); d.className='thumb'+(it.id===curId?' on':'');
     d.appendChild(thumbCanvas(it.cv));
-    const box=document.createElement('div'); box.style.minWidth=0; box.style.flex='1';
-    box.innerHTML='<div class="nm"></div><small></small><div class="acts"></div>';
-    box.querySelector('.nm').textContent=it.name;
-    box.querySelector('small').textContent=`${it.cv.width}×${it.cv.height}px • मूल ${fmt(it.bytes)}`;
-    const acts=box.querySelector('.acts');
-    const mk=(t,cls,fn)=>{const b=document.createElement('button'); b.textContent=t; if(cls) b.className=cls; b.onclick=fn; acts.appendChild(b);};
-    mk('↻ घुमाएँ','',()=>rotate(it));
-    mk('✂️ क्रॉप','',()=>openCrop(it));
-    mk('🔄 बदलें','',()=>{ repId=it.id; $('inRep').click(); });
-    mk('↩ मूल','',()=>{ it.cv=cloneCanvas(it.orig); renderItems(); });
-    mk('✕','x',()=>{ items=items.filter(z=>z.id!==it.id); renderItems(); });
-    d.appendChild(box); L.appendChild(d);
+    d.onclick=()=>{ curId=it.id; renderAll(); };
+    S.appendChild(d);
   });
-  const has=items.length>0;
-  $('itemsCard').classList.toggle('hidden',!has);
-  $('optCard').classList.toggle('hidden',!has);
-  $('go').textContent = has ? `तैयार करें (${items.length} फ़ोटो)` : 'तैयार करें';
+  $('saveAll').classList.toggle('hidden', items.length<2);
+  $('saveAll').textContent=`⬇️ सभी ${items.length} फ़ोटो सेव करें`;
 }
-function rotate(it){
+function summary(){
+  const f={auto:'',  'image/jpeg':' • JPG','image/png':' • PNG','image/webp':' • WEBP'}[$('fmt').value]||'';
+  let t='मूल आकार';
+  if(mode==='easy') t={small:'छोटी (640px)',med:'मध्यम (1024px)',large:'बड़ी (1600px)'}[sel.easy];
+  else if(mode==='pct') t=(num('pctC')||sel.pct)+'% आकार';
+  else if(mode==='wh'){ const w=num('whW')||sel.wh,h=num('whH'); t=h?`${w} × ${h} px`:`चौड़ाई ${w} px`; }
+  else if(mode==='size'){ const v=num('szV'); t=v?`${v} ${$('szU').value==='1024'?'MB':'KB'}`:(+sel.size>=1024?(sel.size/1024)+' MB':sel.size+' KB'); }
+  else if(mode==='res'){ t=`${num('rsW')||'-'} × ${num('rsH')||'-'} px`+(num('rsV')?` • ${num('rsV')} KB`:''); }
+  else if(mode==='print'){ t=`${num('prW')||'-'} × ${num('prH')||'-'} ${$('prU').value}`; }
+  else if($('fmt').value!=='auto') t='मूल आकार (सिर्फ़ कन्वर्ट)';
+  return t+f;
+}
+function renderAll(){
+  const it=cur(); if(!it){ showEditor(false); return; }
+  $('eName').textContent=it.name;
+  $('eMeta').textContent=`${it.cv.width}×${it.cv.height}px • मूल ${fmt(it.bytes)}`;
+  $('sumTxt').textContent=summary();
+  renderStrip(); drawOrig(); showView();
+  if(!it.out) schedule(0); else showOut(it);
+}
+function showView(){
+  const it=cur(); const hasOut = it && it.out;
+  const wantNew = viewMode==='new' && hasOut;
+  $('pvOrig').classList.toggle('hidden', wantNew);
+  $('pvNew').classList.toggle('hidden', !wantNew);
+  $('vOrig').classList.toggle('on', !wantNew);
+  $('vNew').classList.toggle('on', wantNew);
+}
+$('vOrig').onclick=()=>{ viewMode='orig'; showView(); };
+$('vNew').onclick=()=>{ viewMode='new'; showView(); };
+function showOut(it){
+  const o=it.out; $('pvNew').src=o.url; viewMode='new'; showView();
+  $('pvBadgeTxt').textContent=`${fmt(o.blob.size)} • ${o.w}×${o.h}px`;
+  $('pvBusy').style.display='none';
+  const hint = (mode==='keep' && $('fmt').value==='auto') ? '👉 KB या आकार चुनने के लिए नीचे "साइज़" बटन दबाएँ।' : '';
+  if(!o.ok) msg('इतने कम KB में नहीं आ सकी, सबसे छोटी बनाई गई। साइज़ थोड़ा बढ़ाएँ।','text-red-600 font-bold');
+  else msg(hint || `मूल ${fmt(it.bytes)} → नया ${fmt(o.blob.size)}`, hint?'text-slate-500':'text-emerald-700 font-bold');
+}
+
+// ---------- बदलाव पर दोबारा प्रोसेस ----------
+function changed(all){
+  if(all) items.forEach(i=>{ i.out=null; });
+  $('sumTxt').textContent=summary();
+  schedule(350);
+}
+function schedule(ms){
+  clearTimeout(timer);
+  const it=cur(); if(!it) return;
+  token++;
+  $('pvBadgeTxt').textContent='...';
+  timer=setTimeout(runPreview,ms);
+}
+async function runPreview(){
+  const it=cur(); if(!it) return; const my=++token;
+  $('pvBusy').style.display='flex'; await sleep();
+  try{
+    const o=await processItem(it);
+    if(my!==token){ URL.revokeObjectURL(o.url); return; }
+    if(it.out) URL.revokeObjectURL(it.out.url);
+    it.out=o; showOut(it);
+  }catch(err){ $('pvBusy').style.display='none'; msg('गड़बड़ हुई: '+err.message,'text-red-600 font-bold'); }
+}
+
+// ---------- टूलबार क्रियाएँ ----------
+function onItemChanged(it){ if(it.out){ URL.revokeObjectURL(it.out.url); it.out=null; } renderAll(); }
+$('tbRot').onclick=()=>{
+  const it=cur(); if(!it) return;
   const c=document.createElement('canvas'); c.width=it.cv.height; c.height=it.cv.width;
   const x=c.getContext('2d'); x.translate(c.width/2,c.height/2); x.rotate(Math.PI/2);
   x.drawImage(it.cv,-it.cv.width/2,-it.cv.height/2);
-  it.cv=c; it.orig=it.orig; renderItems();
-}
-
-// ---------- बदलें (Replace) ----------
+  it.cv=c; onItemChanged(it);
+};
+$('resetCur').onclick=()=>{ const it=cur(); if(!it) return; it.cv=cloneCanvas(it.orig); onItemChanged(it); };
+$('delCur').onclick=()=>{
+  const it=cur(); if(!it) return;
+  items=items.filter(z=>z.id!==it.id);
+  if(!items.length){ showEditor(false); return; }
+  curId=items[0].id; renderAll();
+};
+$('back').onclick=()=>{
+  if(items.length && !confirm('सारी फ़ोटो हटाकर शुरुआत पर लौटें?')) return;
+  items.forEach(i=>{ if(i.out) URL.revokeObjectURL(i.out.url); }); items=[]; curId=null; token++; showEditor(false);
+};
+$('tbRep').onclick=()=>{ const it=cur(); if(!it) return; repId=it.id; $('inRep').click(); };
 $('inRep').onchange=async e=>{
   const f=e.target.files[0]; e.target.value='';
-  if(!f||repId===null) return;
-  const it=items.find(z=>z.id===repId); if(!it) return;
+  const it=items.find(z=>z.id===repId); repId=null;
+  if(!f||!it) return;
   try{
     const cv=await fileToCanvas(f);
     it.name=f.name; it.type=f.type; it.bytes=f.size; it.orig=cloneCanvas(cv); it.cv=cv;
-    renderItems(); status('फ़ोटो बदल दी गई। चुना हुआ साइज़ वही है, "तैयार करें" दबाएँ।');
-  }catch(err){ status('फ़ोटो नहीं खुली: '+err.message,'err'); }
-  repId=null;
+    onItemChanged(it);
+  }catch(err){ msg('फ़ोटो नहीं खुली: '+err.message,'text-red-600 font-bold'); }
 };
 
 // ---------- क्रॉप ----------
@@ -369,9 +503,9 @@ RATIOS.forEach(([t,r])=>{
   b.onclick=()=>{ if(cropper) cropper.setAspectRatio(r); };
   $('ratios').appendChild(b);
 });
-function openCrop(it){
-  if(typeof Cropper==='undefined'){ status('क्रॉप लाइब्रेरी लोड नहीं हुई, इंटरनेट चालू करके पेज रीफ़्रेश करें।','err'); return; }
-  cropId=it.id;
+$('tbCrop').onclick=()=>{
+  const it=cur(); if(!it) return;
+  if(typeof Cropper==='undefined'){ msg('क्रॉप लाइब्रेरी लोड नहीं हुई, इंटरनेट चालू करके पेज रीफ़्रेश करें।','text-red-600 font-bold'); return; }
   const mime = it.type==='image/png' ? 'image/png' : 'image/jpeg';
   it.cv.toBlob(b=>{
     if(cropUrl) URL.revokeObjectURL(cropUrl);
@@ -381,7 +515,7 @@ function openCrop(it){
     if(cropper) cropper.destroy();
     img.onload=()=>{ cropper=new Cropper(img,{viewMode:1,autoCropArea:1,background:false,responsive:true}); };
   },mime,0.95);
-}
+};
 function closeCrop(){
   if(cropper){ cropper.destroy(); cropper=null; }
   $('cropModal').classList.add('hidden'); $('cropModal').classList.remove('flex');
@@ -390,9 +524,9 @@ $('cropCancel').onclick=closeCrop;
 $('cropOk').onclick=()=>{
   if(!cropper) return;
   const c=cropper.getCroppedCanvas({maxWidth:MAXPX,maxHeight:MAXPX});
-  const it=items.find(z=>z.id===cropId);
-  if(c && it){ it.cv=c; }
-  closeCrop(); renderItems();
+  const it=cur();
+  closeCrop();
+  if(c && it){ it.cv=c; onItemChanged(it); }
 };
 
 // ---------- कैनवास व एन्कोडिंग ----------
@@ -469,64 +603,44 @@ function itemMime(it){
 }
 const extOf=t=>t==='image/png'?'png':t==='image/webp'?'webp':'jpg';
 
-// ---------- प्रोसेस ----------
-$('go').addEventListener('click', async ()=>{
-  if(!items.length) return;
-  if(mode==='print' && !num('prW') && !num('prH')){ status('प्रिंट साइज़ (चौड़ाई या ऊँचाई) लिखें।','err'); return; }
-  if(mode==='pct' && !(num('pctC')||sel.pct)){ status('प्रतिशत चुनें।','err'); return; }
-  if((mode==='size') && (!num('szV') && !sel.size)){ status('साइज़ चुनें या लिखें।','err'); return; }
-  $('go').disabled=true; $('resCard').classList.add('hidden'); showBar(3);
-  outputs.forEach(o=>URL.revokeObjectURL(o.url)); outputs=[];
-  const custom=$('fname').value.trim().replace(/\.[a-z0-9]+$/i,'').replace(/[\\/:*?"<>|]/g,'_');
-  const warn=[]; let webpFail=false;
-  try{
-    for(let i=0;i<items.length;i++){
-      const it=items[i]; status(`प्रोसेस हो रही है: ${i+1}/${items.length}`); showBar(5+i/items.length*90); await sleep();
-      const mime=itemMime(it); const p=params(it.cv);
-      const c0=makeCanvas(it.cv,p.W,p.H,p.fit,mime);
-      let blob, ok=true;
-      if(p.target!=null){
-        if(p.target<2*1024){ status('कम से कम 2 KB लिखें।','err'); $('go').disabled=false; hideBar(); return; }
-        const r=await fitSize(c0,mime,p.target); blob=r.blob; ok=r.ok;
-        if(!ok) warn.push(it.name);
-        else if($('pad').checked && blob.size<p.target) blob=await padTo(blob,p.target);
-      } else {
-        blob=await enc(c0,mime,parseInt($('qual').value)/100);
-      }
-      if(mime==='image/webp' && blob.type!=='image/webp') webpFail=true;
-      const ext=extOf(blob.type||mime);
-      const base=custom ? (items.length>1?`${custom}_${i+1}`:custom) : it.name.replace(/\.[^.]+$/,'');
-      const nm = (custom || mode==='keep') ? `${base}.${ext}` : `${base}_${Math.round(blob.size/1024)}KB.${ext}`;
-      outputs.push({name:nm,blob,url:URL.createObjectURL(blob),w:c0.width,h:c0.height,ok});
-    }
-    renderResults(); showBar(100);
-    let msg=`हो गया! ${outputs.length} फ़ोटो तैयार।`;
-    if(warn.length) msg+=` (${warn.join(', ')} इतने कम KB में नहीं आ सकी, सबसे छोटी बनाई गई।)`;
-    if(webpFail) msg+=' (इस ब्राउज़र में WEBP नहीं बनता, PNG बना दी गई।)';
-    status(msg, warn.length||webpFail ? '' : 'ok');
-  }catch(err){ status('गड़बड़ हुई: '+err.message,'err'); }
-  $('go').disabled=false; setTimeout(hideBar,600);
-});
-
-function renderResults(){
-  const R=$('results'); R.innerHTML='';
-  outputs.forEach(o=>{
-    const d=document.createElement('div'); d.className='item';
-    const img=document.createElement('img'); img.src=o.url; d.appendChild(img);
-    const box=document.createElement('div'); box.style.flex='1'; box.style.minWidth=0;
-    box.innerHTML='<div class="nm"></div><small></small><div class="acts"></div>';
-    box.querySelector('.nm').textContent=o.name;
-    box.querySelector('small').textContent=`${fmt(o.blob.size)} • ${o.w}×${o.h}px`;
-    const a=document.createElement('a'); a.className='g'; a.href=o.url; a.download=o.name; a.textContent='⬇️ डाउनलोड';
-    box.querySelector('.acts').appendChild(a);
-    d.appendChild(box); R.appendChild(d);
-  });
-  $('dlAll').classList.toggle('hidden',outputs.length<2);
-  $('resCard').classList.remove('hidden');
-  $('resCard').scrollIntoView({behavior:'smooth',block:'start'});
+async function processItem(it){
+  const mime=itemMime(it); const p=params(it.cv);
+  const c0=makeCanvas(it.cv,p.W,p.H,p.fit,mime);
+  let blob, ok=true;
+  if(p.target!=null){
+    if(p.target<2*1024) p.target=2*1024;
+    const r=await fitSize(c0,mime,p.target); blob=r.blob; ok=r.ok;
+    if(ok && $('pad').checked && blob.size<p.target) blob=await padTo(blob,p.target);
+  } else {
+    blob=await enc(c0,mime,parseInt($('qual').value)/100);
+  }
+  return {blob,ok,w:c0.width,h:c0.height,url:URL.createObjectURL(blob),webpFail:(mime==='image/webp'&&blob.type!=='image/webp')};
 }
-$('dlAll').onclick=async()=>{
-  for(const o of outputs){ const a=document.createElement('a'); a.href=o.url; a.download=o.name; document.body.appendChild(a); a.click(); a.remove(); await new Promise(r=>setTimeout(r,500)); }
+
+// ---------- सेव ----------
+function fileNameFor(it,o,idx){
+  const custom=$('fname').value.trim().replace(/\.[a-z0-9]+$/i,'').replace(/[\\/:*?"<>|]/g,'_');
+  const ext=extOf(o.blob.type||'image/jpeg');
+  if(custom) return items.length>1 ? `${custom}_${idx+1}.${ext}` : `${custom}.${ext}`;
+  const base=it.name.replace(/\.[^.]+$/,'');
+  if(mode==='keep') return `${base}.${ext}`;
+  return `${base}_${Math.round(o.blob.size/1024)}KB.${ext}`;
+}
+function dl(url,name){ const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
+$('tbSave').onclick=async()=>{
+  const it=cur(); if(!it) return;
+  if(!it.out){ $('pvBusy').style.display='flex'; it.out=await processItem(it); showOut(it); }
+  if(it.out.webpFail) msg('इस ब्राउज़र में WEBP नहीं बनता, PNG बना दी गई।');
+  dl(it.out.url,fileNameFor(it,it.out,items.indexOf(it)));
+};
+$('saveAll').onclick=async()=>{
+  for(let i=0;i<items.length;i++){
+    const it=items[i]; msg(`सेव हो रही है: ${i+1}/${items.length}`);
+    if(!it.out){ it.out=await processItem(it); }
+    dl(it.out.url,fileNameFor(it,it.out,i));
+    await new Promise(r=>setTimeout(r,600));
+  }
+  msg('सभी फ़ोटो सेव हो गईं।','text-emerald-700 font-bold'); showOut(cur());
 };
 </script>
 </body>
