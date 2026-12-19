@@ -72,15 +72,15 @@
       </div>
 
       <div class="bg-white border border-slate-200 rounded-2xl px-5 py-2 shadow-sm">
-        <label class="entry" for="inPick" onclick="entryKind='resize'">
+        <label class="entry" for="inPick" onclick="return entry('resize','inPick')">
           <div><b>फ़ोटो चुनें</b><span class="s">पुरानी फ़ोटो चुनें – और रिसाइज़ / क्रॉप / छोटी करें</span></div>
           <div class="ico" style="background:#33a329">🖼️</div>
         </label>
-        <label class="entry" for="inCam" onclick="entryKind='resize'">
+        <label class="entry" for="inCam" onclick="return entry('resize','inCam')">
           <div><b>फ़ोटो खींचें</b><span class="s">नई फ़ोटो खींचें – और रिसाइज़ / क्रॉप / छोटी करें</span></div>
           <div class="ico" style="background:#f23b13">📷</div>
         </label>
-        <label class="entry" for="inConv" onclick="entryKind='convert'">
+        <label class="entry" for="inConv" onclick="return entry('convert','inConv')">
           <div><b>फ़ोटो कन्वर्ट करें</b><span class="s">फ़ोटो चुनें – और दूसरे फ़ॉर्मेट (JPG / PNG / WEBP) में बदलें</span></div>
           <div class="ico" style="background:#ff9800">🔁</div>
         </label>
@@ -88,7 +88,7 @@
 
       <div id="seo" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm mt-6 text-[13px] leading-relaxed text-slate-600">
         <h3 class="font-extrabold text-emerald-800 text-base mb-2 border-l-4 border-emerald-600 pl-2">फ़ोटो का साइज़ KB में कैसे बदलें?</h3>
-        <p>फॉर्म, आधार, प्रमाणपत्र और हस्ताक्षर अपलोड करते समय अक्सर 20 KB, 50 KB, 100 KB जैसी सीमा होती है। यहाँ फ़ोटो चुनते ही वह बड़ी स्क्रीन पर खुलती है। नीचे के बटनों से घुमाएँ, क्रॉप करें, "साइज़" में अपना KB लिखें और सेव करें। "बदलें" बटन से उसी जगह दूसरी फ़ोटो रखी जा सकती है, चुना हुआ साइज़ वही रहता है।</p>
+        <p>फॉर्म, आधार, प्रमाणपत्र और हस्ताक्षर अपलोड करते समय अक्सर 20 KB, 50 KB, 100 KB जैसी सीमा होती है। यहाँ फ़ोटो चुनते ही वह बड़ी स्क्रीन पर खुलती है। नीचे के बटनों से घुमाएँ, क्रॉप करें, "साइज़" में अपना KB लिखें और सेव करें। "दूसरी फ़ोटो" बटन से उसी जगह गैलरी से दूसरी फ़ोटो रखी जा सकती है (चुना हुआ साइज़ वही रहता है), और "फ़ाइल बदलें" से तैयार फ़ोटो मूल फ़ाइल की जगह सेव होती है (हर बार आपकी अनुमति से, जहाँ ब्राउज़र सपोर्ट करे)।</p>
         <p class="mt-2">सारा काम आपके डिवाइस में होता है, फ़ोटो कहीं अपलोड नहीं होती। पहली बार क्रॉप लाइब्रेरी के लिए इंटरनेट चाहिए। PNG में क्वालिटी से साइज़ नहीं घटता, इसलिए KB की सीमा के लिए पिक्सल घटाए जाते हैं।</p>
       </div>
     </section>
@@ -144,7 +144,8 @@
       <button class="tb" id="tbRot"><span class="i">↻</span>घुमाएँ</button>
       <button class="tb" id="tbCrop"><span class="i">✂️</span>क्रॉप</button>
       <button class="tb" id="tbSize"><span class="i">📐</span>साइज़</button>
-      <button class="tb" id="tbRep"><span class="i">🔄</span>बदलें</button>
+      <button class="tb" id="tbRep"><span class="i">🔄</span>दूसरी फ़ोटो</button>
+      <button class="tb" id="tbOver"><span class="i">♻️</span>फ़ाइल बदलें</button>
       <button class="tb save" id="tbSave"><span class="i">⬇️</span>सेव</button>
     </div>
   </div>
@@ -353,14 +354,32 @@ async function fileToCanvas(file){
 }
 function cloneCanvas(c){ const n=document.createElement('canvas'); n.width=c.width; n.height=c.height; n.getContext('2d').drawImage(c,0,0); return n; }
 
-async function addFiles(list){
+// जहाँ ब्राउज़र सपोर्ट करे वहाँ फ़ाइल का "हैंडल" लेते हैं ताकि बाद में मूल फ़ाइल बदली जा सके
+const FS = typeof window.showOpenFilePicker === 'function';
+function entry(kind,id){
+  entryKind=kind;
+  if(FS && id!=='inCam'){ pickWithHandle(true); return false; }
+  return true;
+}
+async function pickWithHandle(multi){
+  try{
+    const hs=await window.showOpenFilePicker({multiple:multi,types:[{description:'फ़ोटो',accept:{'image/*':['.jpg','.jpeg','.png','.webp']}}]});
+    const fl=await Promise.all(hs.map(h=>h.getFile()));
+    addFiles(fl,hs);
+  }catch(e){
+    if(e && e.name==='AbortError') return;
+    $(entryKind==='convert'?'inConv':'inPick').click();
+  }
+}
+async function addFiles(list,handles){
   if(!list.length) return;
   const first = items.length===0;
-  for(const f of list){
+  for(let fi=0;fi<list.length;fi++){
+    const f=list[fi];
     if(!f.type.startsWith('image/')){ continue; }
     try{
       const cv=await fileToCanvas(f);
-      const it={id:++nid,name:f.name,type:f.type,bytes:f.size,orig:cloneCanvas(cv),cv,out:null};
+      const it={id:++nid,name:f.name,type:f.type,bytes:f.size,orig:cloneCanvas(cv),cv,out:null,handle:(handles&&handles[fi])||null};
       items.push(it); curId=it.id;
     }catch(err){}
   }
@@ -374,7 +393,7 @@ async function addFiles(list){
   if(entryKind==='resize' && first) setTimeout(openSheet,250);
 }
 ['inPick','inCam','inConv'].forEach(id=>$(id).onchange=e=>{ const l=[...e.target.files]; e.target.value=''; addFiles(l); });
-$('addMore').onclick=()=>{ entryKind='resize'; $('inPick').click(); };
+$('addMore').onclick=()=>{ if(entry('resize','inPick')) $('inPick').click(); };
 
 // ---------- प्रदर्शन ----------
 function drawOrig(){
@@ -484,14 +503,58 @@ $('back').onclick=()=>{
   if(items.length && !confirm('सारी फ़ोटो हटाकर शुरुआत पर लौटें?')) return;
   items.forEach(i=>{ if(i.out) URL.revokeObjectURL(i.out.url); }); items=[]; curId=null; token++; showEditor(false);
 };
-$('tbRep').onclick=()=>{ const it=cur(); if(!it) return; repId=it.id; $('inRep').click(); };
+// 🔄 दूसरी फ़ोटो: सिर्फ़ वेबसाइट में फ़ोटो बदलती है, गैलरी की कोई फ़ाइल नहीं छूती
+$('tbRep').onclick=async()=>{
+  const it=cur(); if(!it) return; repId=it.id;
+  if(FS){
+    try{
+      const [h]=await window.showOpenFilePicker({multiple:false,types:[{description:'फ़ोटो',accept:{'image/*':['.jpg','.jpeg','.png','.webp']}}]});
+      const f=await h.getFile(); const cv=await fileToCanvas(f);
+      it.name=f.name; it.type=f.type; it.bytes=f.size; it.orig=cloneCanvas(cv); it.cv=cv; it.handle=h;
+      onItemChanged(it); repId=null; return;
+    }catch(e){ if(e && e.name==='AbortError'){ repId=null; return; } }
+  }
+  $('inRep').click();
+};
+
+// ♻️ फ़ाइल बदलें: तैयार फ़ोटो को मूल फ़ाइल की जगह सेव करता है (पुरानी फ़ाइल की जगह नई)
+$('tbOver').onclick=async()=>{
+  const it=cur(); if(!it) return;
+  if(!it.out){ $('pvBusy').style.display='flex'; it.out=await processItem(it); showOut(it); }
+  const o=it.out;
+  const origExt=extOf(it.type), newExt=extOf(o.blob.type||'image/jpeg');
+  const newName=it.name.replace(/\.[^.]+$/,'')+'.'+newExt;
+  if(it.handle){
+    if(origExt!==newExt){ msg('मूल फ़ाइल और नए फ़ॉर्मेट अलग हैं। मूल फ़ाइल बदलने के लिए "साइज़" में फ़ॉर्मेट "वही जो मूल फ़ोटो का है" चुनें।','text-red-600 font-bold'); return; }
+    if(!confirm(`मूल फ़ाइल "${it.name}" की जगह नई फ़ोटो (${fmt(o.blob.size)}) लिखी जाएगी।\nपुरानी फ़ाइल वापस नहीं मिलेगी। जारी रखें?`)) return;
+    try{
+      const p=await it.handle.requestPermission({mode:'readwrite'});
+      if(p!=='granted'){ msg('अनुमति नहीं मिली, फ़ाइल नहीं बदली गई।','text-red-600 font-bold'); return; }
+      const w=await it.handle.createWritable(); await w.write(o.blob); await w.close();
+      it.bytes=o.blob.size; $('eMeta').textContent=`${it.cv.width}×${it.cv.height}px • अब ${fmt(it.bytes)}`;
+      msg('✅ मूल फ़ाइल बदल दी गई। अब उसी जगह नई फ़ोटो है।','text-emerald-700 font-bold');
+    }catch(e){ msg('फ़ाइल नहीं बदल सकी: '+e.message,'text-red-600 font-bold'); }
+    return;
+  }
+  // हैंडल नहीं है (कैमरा फ़ोटो या ऐसा ब्राउज़र जो सपोर्ट नहीं करता)
+  if(typeof window.showSaveFilePicker==='function'){
+    try{
+      const h=await window.showSaveFilePicker({suggestedName:newName,types:[{description:'फ़ोटो',accept:{[o.blob.type]:['.'+newExt]}}]});
+      const w=await h.createWritable(); await w.write(o.blob); await w.close();
+      msg('✅ फ़ाइल सेव हो गई। पुरानी फ़ाइल वाली जगह चुनकर "बदलें/Replace" दबाने पर वह बदल जाती है।','text-emerald-700 font-bold');
+      return;
+    }catch(e){ if(e && e.name==='AbortError') return; }
+  }
+  dl(o.url,newName);
+  msg('आपके ब्राउज़र में वेबसाइट गैलरी की मूल फ़ाइल सीधे नहीं बदल सकती। नई फ़ाइल उसी नाम से सेव की गई है। पुरानी फ़ाइल अपने फ़ाइल मैनेजर या गैलरी से हटा दें।','text-amber-700 font-bold');
+};
 $('inRep').onchange=async e=>{
   const f=e.target.files[0]; e.target.value='';
   const it=items.find(z=>z.id===repId); repId=null;
   if(!f||!it) return;
   try{
     const cv=await fileToCanvas(f);
-    it.name=f.name; it.type=f.type; it.bytes=f.size; it.orig=cloneCanvas(cv); it.cv=cv;
+    it.name=f.name; it.type=f.type; it.bytes=f.size; it.orig=cloneCanvas(cv); it.cv=cv; it.handle=null;
     onItemChanged(it);
   }catch(err){ msg('फ़ोटो नहीं खुली: '+err.message,'text-red-600 font-bold'); }
 };
