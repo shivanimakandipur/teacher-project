@@ -86,7 +86,7 @@
       <!-- 2. पेज संपादन -->
       <div id="pagesCard" class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
         <h2 class="text-sm font-bold text-emerald-800 mb-1 flex items-center gap-1.5"><span>🗂️</span> पेज देखें व संपादित करें</h2>
-        <p class="text-[11px] text-slate-500 mb-3 pb-2 border-b border-slate-100">किसी पेज पर दबाएँ: घुमाएँ, क्रॉप, बॉर्डर एडजस्ट, और मूल / फ़ोटो / डॉक्स / B&W / रंगीन फ़िल्टर।</p>
+        <p class="text-[11px] text-slate-500 mb-3 pb-2 border-b border-slate-100">किसी पेज पर दबाएँ: घुमाएँ, क्रॉप, बॉर्डर एडजस्ट, और मूल / फ़ोटो / डॉक्स / B&amp;W / रंगीन फ़िल्टर।</p>
         <div id="pages" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
       </div>
 
@@ -117,7 +117,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-1">फ़ाइल का नाम (खाली छोड़ें तो अपने-आप):</label>
-            <input type="text" id="fname" placeholder="जैसे: आधार_कार्ड" autocomplete="off" class="field">
+            <input type="text" id="fname" placeholder="जैसे: प्रमाण_पत्र" autocomplete="off" class="field">
           </div>
         </div>
       </div>
@@ -135,7 +135,7 @@
       <p>सरकारी पोर्टल, भर्ती फॉर्म, छात्रवृत्ति व विभागीय वेबसाइटों पर प्रायः दस्तावेज़ एक निश्चित सीमा (जैसे 50 KB, 100 KB या 200 KB) में माँगे जाते हैं। यह टूल आपकी PDF या फ़ोटो को बिना किसी वेबसाइट पर अपलोड किए, सीधे आपके मोबाइल या कंप्यूटर में मनचाहे साइज़ की PDF में बदल देता है।</p>
       <ul>
         <li><strong>इमेज से PDF:</strong> एक या अनेक फ़ोटो चुनें, क्रम तय करें और एक ही PDF बनाएँ।</li>
-        <li><strong>स्कैनर जैसा संपादन:</strong> हर पेज को घुमाएँ, क्रॉप करें या "बॉर्डर एडजस्ट" से तिरछे कागज़ को सीधा करें। "डॉक्स" और "B&W" फ़िल्टर से कागज़ सफ़ेद और लिखावट साफ़ दिखती है, और फ़ाइल का साइज़ भी कम रहता है।</li>
+        <li><strong>स्कैनर जैसा संपादन:</strong> हर पेज को घुमाएँ, क्रॉप करें या "बॉर्डर एडजस्ट" से तिरछे कागज़ को सीधा करें। "डॉक्स" और "B&amp;W" फ़िल्टर से कागज़ सफ़ेद और लिखावट साफ़ दिखती है, और फ़ाइल का साइज़ भी कम रहता है।</li>
         <li><strong>साइज़ कम करना:</strong> पेज की क्वालिटी और रेज़ोल्यूशन अपने-आप संतुलित होकर लिखे गए KB के भीतर आ जाते हैं।</li>
         <li><strong>साइज़ बढ़ाना:</strong> पहले क्वालिटी बढ़ाई जाती है, फिर भी कम पड़े तो फ़ाइल ठीक चुने गए साइज़ की कर दी जाती है।</li>
         <li><strong>सुरक्षा:</strong> सारी प्रोसेसिंग आपके डिवाइस में ही होती है, आपके दस्तावेज़ कहीं अपलोड नहीं होते।</li>
@@ -200,7 +200,8 @@ const MAXPX = 2600;
 let files = [];
 let nid = 0;
 let sel = 'auto';
-let base = [], sizes = [], bflt = [];
+let jobItems = [];
+let dlUrl = null;
 
 function status(t, cls){ const s=$('status'); s.textContent=t; s.className='mt-3 text-sm leading-relaxed text-slate-700 '+(cls||''); }
 function fmt(b){ return b>=1048576 ? (b/1048576).toFixed(2)+' MB' : (b/1024).toFixed(1)+' KB'; }
@@ -265,13 +266,18 @@ function renderPages(){
 
 // ---- लोड ----
 async function loadImage(file){
-  let bmp;
+  let bmp, objUrl=null;
   try{ bmp = await createImageBitmap(file,{imageOrientation:'from-image'}); }
-  catch(e){ bmp = await new Promise((res,rej)=>{const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=URL.createObjectURL(file);}); }
+  catch(e){
+    objUrl = URL.createObjectURL(file);
+    bmp = await new Promise((res,rej)=>{const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=objUrl;});
+  }
   const W=bmp.width||bmp.naturalWidth, H=bmp.height||bmp.naturalHeight;
   const s=Math.min(1,MAXPX/Math.max(W,H));
   const c=document.createElement('canvas'); c.width=Math.round(W*s); c.height=Math.round(H*s);
   const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(bmp,0,0,c.width,c.height);
+  if(bmp.close) bmp.close();
+  if(objUrl) URL.revokeObjectURL(objUrl);
   const ps=Math.min(1,842/Math.max(W,H));
   return mkPage(c, W*ps, H*ps, true);
 }
@@ -316,52 +322,144 @@ $('file').addEventListener('change', async e=>{
 });
 
 /* =====================================================
-   फ़िल्टर (मूल / फ़ोटो / डॉक्स / B&W / रंगीन)
+   स्कैन फ़िल्टर इंजन (मूल / फ़ोटो / डॉक्स / B&W / रंगीन)
    ===================================================== */
 const FILTERS=[['orig','मूल'],['photo','फ़ोटो'],['docs','डॉक्स'],['bw','B&W'],['color','रंगीन']];
 
-function downscale(c,max){
-  const s=Math.min(1,max/Math.max(c.width,c.height)); if(s>=1) return c;
-  const n=document.createElement('canvas'); n.width=Math.max(1,Math.round(c.width*s)); n.height=Math.max(1,Math.round(c.height*s));
-  const x=n.getContext('2d'); x.imageSmoothingQuality='high'; x.drawImage(c,0,0,n.width,n.height); return n;
+function resample(c,w,h){
+  let cur=c;
+  while(cur.width/2>w && cur.height/2>h){
+    const n=document.createElement('canvas'); n.width=Math.max(1,Math.round(cur.width/2)); n.height=Math.max(1,Math.round(cur.height/2));
+    const x=n.getContext('2d'); x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high'; x.drawImage(cur,0,0,n.width,n.height); cur=n;
+  }
+  if(cur.width===w && cur.height===h) return cur;
+  const t=document.createElement('canvas'); t.width=w; t.height=h;
+  const x=t.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,w,h);
+  x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high'; x.drawImage(cur,0,0,w,h);
+  return t;
 }
-// कागज़ की रोशनी व रंग का अनुमान (लोकल, हर रंग-चैनल अलग) — छोटे ग्रिड पर अधिकतम फ़िल्टर, फिर बड़ा कर के चिकना
-function paperBackground(src){
-  const cell=Math.max(8,Math.round(Math.max(src.width,src.height)/100));
-  const sw=Math.max(3,Math.ceil(src.width/cell)), sh=Math.max(3,Math.ceil(src.height/cell));
-  const sm=document.createElement('canvas'); sm.width=sw; sm.height=sh;
-  const sx=sm.getContext('2d'); sx.imageSmoothingQuality='high'; sx.drawImage(src,0,0,sw,sh);
-  const id=sx.getImageData(0,0,sw,sh), d=id.data;
-  const R=2, N=sw*sh;
+
+function downscale(c,max){
+  const s=Math.min(1,max/Math.max(c.width,c.height));
+  if(s>=1) return c;
+  return resample(c, Math.max(1,Math.round(c.width*s)), Math.max(1,Math.round(c.height*s)));
+}
+
+// तेज़ 1D सेपरेबल ऑपरेशंस (Dilate / Erode / BoxBlur)
+function sepMorph(arr,w,h,r,isMax){
+  const tmp=new Float32Array(w*h), out=new Float32Array(w*h);
+  for(let y=0;y<h;y++){
+    const row=y*w;
+    for(let x=0;x<w;x++){
+      let v=arr[row+x];
+      const x0=Math.max(0,x-r), x1=Math.min(w-1,x+r);
+      for(let xx=x0;xx<=x1;xx++){ const c=arr[row+xx]; if(isMax?(c>v):(c<v)) v=c; }
+      tmp[row+x]=v;
+    }
+  }
+  for(let y=0;y<h;y++){
+    const y0=Math.max(0,y-r), y1=Math.min(h-1,y+r);
+    for(let x=0;x<w;x++){
+      let v=tmp[y*w+x];
+      for(let yy=y0;yy<=y1;yy++){ const c=tmp[yy*w+x]; if(isMax?(c>v):(c<v)) v=c; }
+      out[y*w+x]=v;
+    }
+  }
+  return out;
+}
+
+function sepBlur(arr,w,h,r){
+  const tmp=new Float32Array(w*h), out=new Float32Array(w*h);
+  for(let y=0;y<h;y++){
+    const row=y*w;
+    let sum=0, cnt=0;
+    for(let x=0;x<=Math.min(w-1,r);x++){ sum+=arr[row+x]; cnt++; }
+    for(let x=0;x<w;x++){
+      tmp[row+x]=sum/cnt;
+      const add=x+r+1, rem=x-r;
+      if(add<w){ sum+=arr[row+add]; cnt++; }
+      if(rem>=0){ sum-=arr[row+rem]; cnt--; }
+    }
+  }
+  for(let x=0;x<w;x++){
+    let sum=0, cnt=0;
+    for(let y=0;y<=Math.min(h-1,r);y++){ sum+=tmp[y*w+x]; cnt++; }
+    for(let y=0;y<h;y++){
+      out[y*w+x]=sum/cnt;
+      const add=y+r+1, rem=y-r;
+      if(add<h){ sum+=tmp[add*w+x]; cnt++; }
+      if(rem>=0){ sum-=tmp[rem*w+x]; cnt--; }
+    }
+  }
+  return out;
+}
+
+// कागज़ के असली बैकग्राउंड व रोशनी का सटीक अनुमान (Morphological Closing + Gaussian-like Smoothing)
+function estimatePaperBg(src){
+  const maxDim=150;
+  const s=Math.min(1, maxDim/Math.max(src.width,src.height));
+  const sw=Math.max(8,Math.round(src.width*s)), sh=Math.max(8,Math.round(src.height*s));
+  let sm=resample(src,sw,sh);
+  if(sm===src) sm=cloneCanvas(src); // फ़िक्स: बहुत छोटी इमेज पर मूल कैनवास न बदले
+  const sx=sm.getContext('2d'), id=sx.getImageData(0,0,sw,sh), d=id.data;
+  const N=sw*sh;
+  const rD=Math.max(3,Math.round(Math.max(sw,sh)/28));
+  const rE=Math.max(1,Math.round(rD*0.55));
+  const rS=Math.max(2,Math.round(rD*0.75));
+
   for(let ch=0;ch<3;ch++){
-    const m=new Float32Array(N), m2=new Float32Array(N);
-    for(let y=0;y<sh;y++) for(let x=0;x<sw;x++){
-      let mx=0;
-      for(let yy=Math.max(0,y-R);yy<=Math.min(sh-1,y+R);yy++) for(let xx=Math.max(0,x-R);xx<=Math.min(sw-1,x+R);xx++){ const v=d[(yy*sw+xx)*4+ch]; if(v>mx) mx=v; }
-      m[y*sw+x]=mx;
-    }
-    // 3x3 औसत से चिकना करना (परछाईं की सीमा पर झटका न आए)
-    for(let y=0;y<sh;y++) for(let x=0;x<sw;x++){
-      let t=0,c=0;
-      for(let yy=Math.max(0,y-1);yy<=Math.min(sh-1,y+1);yy++) for(let xx=Math.max(0,x-1);xx<=Math.min(sw-1,x+1);xx++){ t+=m[yy*sw+xx]; c++; }
-      m2[y*sw+x]=t/c;
-    }
-    for(let i=0;i<N;i++) d[i*4+ch]=m2[i];
+    let a=new Float32Array(N);
+    for(let i=0;i<N;i++) a[i]=d[i*4+ch];
+    a=sepMorph(a,sw,sh,rD,true);   // लिखावट व लाइनें हटाएँ
+    a=sepMorph(a,sw,sh,rE,false);  // चमक/बॉर्डर का अतिरिक्त फैलाव वापस घटाएँ
+    a=sepBlur(a,sw,sh,rS);         // परछाईं की सीमा को चिकना करें (पास 1)
+    a=sepBlur(a,sw,sh,rS);         // पास 2 (लगभग गाउसियन ब्लर)
+    for(let i=0;i<N;i++) d[i*4+ch]=Math.max(1,Math.min(255,a[i]));
   }
   for(let i=0;i<N;i++) d[i*4+3]=255;
   sx.putImageData(id,0,0);
+
   const big=document.createElement('canvas'); big.width=src.width; big.height=src.height;
-  const bx=big.getContext('2d'); bx.imageSmoothingEnabled=true; bx.imageSmoothingQuality='high'; bx.drawImage(sm,0,0,big.width,big.height);
+  const bx=big.getContext('2d'); bx.imageSmoothingEnabled=true; bx.imageSmoothingQuality='high';
+  bx.drawImage(sm,0,0,big.width,big.height);
   return bx.getImageData(0,0,big.width,big.height).data;
 }
-// 3x3 बॉक्स ब्लर (शार्पनिंग के लिए)
-function boxBlur(L,w,h){
+
+// 3x3 तेज़ बॉक्स ब्लर (शार्पनिंग के लिए)
+function boxBlur3(L,w,h){
   const t=new Float32Array(w*h), o=new Float32Array(w*h);
-  for(let y=0;y<h;y++){ const r=y*w; for(let x=0;x<w;x++){ const a=L[r+(x>0?x-1:x)], b=L[r+x], c=L[r+(x<w-1?x+1:x)]; t[r+x]=(a+b+c)/3; } }
-  for(let y=0;y<h;y++){ const y0=(y>0?y-1:y)*w, y1=y*w, y2=(y<h-1?y+1:y)*w; for(let x=0;x<w;x++) o[y1+x]=(t[y0+x]+t[y1+x]+t[y2+x])/3; }
+  for(let y=0;y<h;y++){
+    const r=y*w;
+    for(let x=0;x<w;x++){
+      t[r+x]=(L[r+(x>0?x-1:x)] + L[r+x] + L[r+(x<w-1?x+1:x)])/3;
+    }
+  }
+  for(let y=0;y<h;y++){
+    const y0=(y>0?y-1:y)*w, y1=y*w, y2=(y<h-1?y+1:y)*w;
+    for(let x=0;x<w;x++){
+      o[y1+x]=(t[y0+x]+t[y1+x]+t[y2+x])/3;
+    }
+  }
   return o;
 }
-function applyFilter(src,name){
+
+function unsharpBlur(L,w,h){
+  let b=boxBlur3(L,w,h);
+  if(Math.max(w,h)>1300) b=boxBlur3(b,w,h);
+  return b;
+}
+
+function percentileFromHist(hist,total,p){
+  const target=total*p;
+  let acc=0;
+  for(let i=0;i<hist.length;i++){
+    acc+=hist[i];
+    if(acc>=target) return i/(hist.length-1);
+  }
+  return 1;
+}
+
+function applyFilter(src,name,cachedBg){
   if(name==='orig') return src;
   const w=src.width, h=src.height, n=w*h;
   const c=document.createElement('canvas'); c.width=w; c.height=h;
@@ -369,36 +467,113 @@ function applyFilter(src,name){
   const id=x.getImageData(0,0,w,h), d=id.data;
   const cl=v=>v<0?0:v>1?1:v;
   const ss=(a,b,v)=>{ const t=v<=a?0:v>=b?1:(v-a)/(b-a); return t*t*(3-2*t); };
-  // 1) व्हाइट-बैलेंस + लोकल रोशनी बराबर: हर पिक्सेल को अपने आसपास के कागज़ के रंग से भाग देना
-  const bg=paperBackground(src);
-  const NR=new Float32Array(n), NG=new Float32Array(n), NB=new Float32Array(n), L=new Float32Array(n);
-  for(let i=0;i<n;i++){
-    const k=i*4;
-    const r=Math.min(1.2,d[k]/Math.max(bg[k],70)), g=Math.min(1.2,d[k+1]/Math.max(bg[k+1],70)), b=Math.min(1.2,d[k+2]/Math.max(bg[k+2],70));
-    NR[i]=r; NG[i]=g; NB[i]=b; L[i]=0.299*r+0.587*g+0.114*b;
-  }
-  // 2) हल्की शार्पनिंग (किनारे उभारने के लिए)
-  const blur=boxBlur(L,w,h);
-  if(name==='docs' || name==='bw'){
-    const amt = name==='bw' ? 1.0 : 0.8;
-    for(let i=0;i<n;i++){
-      const l=L[i]+amt*(L[i]-blur[i]);
-      const v = name==='docs' ? Math.pow(cl((l-0.28)/0.62),1.4)   // कागज़ शुद्ध सफ़ेद, स्याही गहरी
-                              : ss(0.48,0.80,l);                  // नरम कर्व: पतली मात्राएँ न टूटें
-      const o=cl(v)*255; d[i*4]=d[i*4+1]=d[i*4+2]=o;
+  const bg = cachedBg || estimatePaperBg(src);
+
+  // ---- 1) फ़ोटो मोड: ग्लोबल व्हाइट बैलेंस + हल्की शैडो रिकवरी (चेहरे व असली रंग सुरक्षित) ----
+  if(name==='photo'){
+    const hR=new Uint32Array(256), hG=new Uint32Array(256), hB=new Uint32Array(256), hL=new Uint32Array(256);
+    const step=Math.max(1,Math.floor(n/60000));
+    let cnt=0;
+    for(let i=0;i<n;i+=step){
+      const k=i*4, r=d[k], g=d[k+1], b=d[k+2];
+      hR[r]++; hG[g]++; hB[b]++;
+      hL[Math.min(255,Math.round(0.299*r+0.587*g+0.114*b))]++;
+      cnt++;
     }
-  } else { // photo / color: असली रंग रखते हुए कागज़ सफ़ेद, स्याही गहरी
-    const sat = name==='photo' ? 1.10 : 1.12;
-    const lo = name==='photo' ? 0.05 : 0.10, span = name==='photo' ? 0.92 : 0.84, gam = name==='photo' ? 1.35 : 1.25;
-    const amt = 0.5;
+    const gR=Math.max(120,percentileFromHist(hR,cnt,0.96)*255);
+    const gG=Math.max(120,percentileFromHist(hG,cnt,0.96)*255);
+    const gB=Math.max(120,percentileFromHist(hB,cnt,0.96)*255);
+    const pLow=percentileFromHist(hL,cnt,0.015);
+
+    const NR=new Float32Array(n), NG=new Float32Array(n), NB=new Float32Array(n), L=new Float32Array(n);
     for(let i=0;i<n;i++){
-      const dl=amt*(L[i]-blur[i]);
+      const k=i*4;
+      // 65% ग्लोबल व्हाइट बैलेंस + 35% लोकल रोशनी संतुलन
+      const refR=Math.max(55, gR*0.65 + bg[k]*0.35);
+      const refG=Math.max(55, gG*0.65 + bg[k+1]*0.35);
+      const refB=Math.max(55, gB*0.65 + bg[k+2]*0.35);
+      const r=Math.min(1.15,d[k]/refR), g=Math.min(1.15,d[k+1]/refG), b=Math.min(1.15,d[k+2]/refB);
+      NR[i]=r; NG[i]=g; NB[i]=b; L[i]=0.299*r+0.587*g+0.114*b;
+    }
+    const blur=unsharpBlur(L,w,h);
+    const lo=Math.min(0.10, pLow*0.55), span=Math.max(0.5, 0.965-lo);
+    const amt=0.45, thr=0.018, sat=1.08, gam=1.18;
+    for(let i=0;i<n;i++){
+      let diff=L[i]-blur[i];
+      if(Math.abs(diff)<thr) diff=0; else diff-=Math.sign(diff)*thr;
+      const dl=amt*diff;
       let r=NR[i]+dl, g=NG[i]+dl, b=NB[i]+dl;
       const l=0.299*r+0.587*g+0.114*b;
       r=l+(r-l)*sat; g=l+(g-l)*sat; b=l+(b-l)*sat;
       d[i*4]  =Math.pow(cl((r-lo)/span),gam)*255;
       d[i*4+1]=Math.pow(cl((g-lo)/span),gam)*255;
       d[i*4+2]=Math.pow(cl((b-lo)/span),gam)*255;
+    }
+    x.putImageData(id,0,0);
+    return c;
+  }
+
+  // ---- 2) लोकल व्हाइट-बैलेंस व रोशनी सामान्यीकरण (डॉक्स / B&W / रंगीन) ----
+  const NR=new Float32Array(n), NG=new Float32Array(n), NB=new Float32Array(n), L=new Float32Array(n);
+  const hist=new Uint32Array(256);
+  for(let i=0;i<n;i++){
+    const k=i*4;
+    const r=Math.min(1.25, d[k]/Math.max(bg[k],45));
+    const g=Math.min(1.25, d[k+1]/Math.max(bg[k+1],45));
+    const b=Math.min(1.25, d[k+2]/Math.max(bg[k+2],45));
+    NR[i]=r; NG[i]=g; NB[i]=b;
+    const l=0.299*r+0.587*g+0.114*b;
+    L[i]=l;
+    hist[Math.min(255,Math.max(0,Math.round(l*255)))]++;
+  }
+  const pLow=percentileFromHist(hist,n,0.015);
+  const pPaper=percentileFromHist(hist,n,0.75);
+  const blur=unsharpBlur(L,w,h);
+
+  if(name==='docs'){
+    const blackPt=Math.max(0.12, Math.min(0.40, pLow*0.85));
+    const whitePt=Math.max(0.85, Math.min(0.93, pPaper-0.06));
+    const span=Math.max(0.25, whitePt-blackPt);
+    const amt=0.80, thr=0.015;
+    for(let i=0;i<n;i++){
+      let diff=L[i]-blur[i];
+      if(Math.abs(diff)<thr) diff=0; else diff-=Math.sign(diff)*thr;
+      const l=L[i]+amt*diff;
+      const t=cl((l-blackPt)/span);
+      const o=Math.pow(t,1.55)*255;
+      d[i*4]=d[i*4+1]=d[i*4+2]=o;
+    }
+  } else if(name==='bw'){
+    const lo=Math.max(0.32, Math.min(0.50, pLow+0.12));
+    const hi=Math.max(lo+0.26, Math.min(0.87, pPaper-0.09));
+    const amt=1.15, thr=0.020;
+    for(let i=0;i<n;i++){
+      let diff=L[i]-blur[i];
+      if(Math.abs(diff)<thr) diff=0; else diff-=Math.sign(diff)*thr;
+      const l=L[i]+amt*diff;
+      const v=Math.pow(ss(lo,hi,l),1.15);
+      const o=cl(v)*255;
+      d[i*4]=d[i*4+1]=d[i*4+2]=o;
+    }
+  } else { // 'color' (रंगीन स्कैन: कागज़ शुद्ध सफ़ेद, स्याही व मुहर के रंग साफ़)
+    const blackPt=Math.max(0.08, Math.min(0.32, pLow*0.75));
+    const whitePt=Math.max(0.85, Math.min(0.93, pPaper-0.06));
+    const span=Math.max(0.25, whitePt-blackPt);
+    const amt=0.70, thr=0.015, gam=1.40;
+    for(let i=0;i<n;i++){
+      let diff=L[i]-blur[i];
+      if(Math.abs(diff)<thr) diff=0; else diff-=Math.sign(diff)*thr;
+      const dl=amt*diff;
+      let r=Math.pow(cl((NR[i]+dl-blackPt)/span),gam);
+      let g=Math.pow(cl((NG[i]+dl-blackPt)/span),gam);
+      let b=Math.pow(cl((NB[i]+dl-blackPt)/span),gam);
+      const lOut=0.299*r+0.587*g+0.114*b;
+      // कागज़ के सफ़ेद हिस्से से हल्का पीला/गुलाबी टिंट पूरी तरह हटाएँ, स्याही के रंग हल्के उभारें
+      const sat = lOut>0.84 ? 1.22*(1-ss(0.84,0.96,lOut)) : 1.22;
+      r=cl(lOut+(r-lOut)*sat);
+      g=cl(lOut+(g-lOut)*sat);
+      b=cl(lOut+(b-lOut)*sat);
+      d[i*4]=r*255; d[i*4+1]=g*255; d[i*4+2]=b*255;
     }
   }
   x.putImageData(id,0,0);
@@ -408,29 +583,33 @@ function applyFilter(src,name){
 /* =====================================================
    पेज संपादन विंडो
    ===================================================== */
-let ed=null;   // {p, wc, wf}
+let ed=null;   // {p, wc, wf, isBase, small, smallBg}
 let edMode='view', cropper=null, cropUrl=null;
-let edChanged=false;
 
 FILTERS.forEach(([v,t])=>{
   const b=document.createElement('button'); b.className='chip'; b.textContent=t; b.dataset.v=v;
-  b.onclick=()=>{ if(!ed) return; ed.wf=v; edChanged=true; renderPrev(); };
+  b.onclick=()=>{ if(!ed) return; ed.wf=v; renderPrev(); };
   $('edFilters').appendChild(b);
 });
 
+function invalidateEdCache(){ if(ed){ ed.small=null; ed.smallBg=null; } }
+
 function openEditor(p){
-  ed={p, wc:cloneCanvas(p.c), wf:p.filter||'orig'}; edChanged=false;
+  ed={p, wc:cloneCanvas(p.c), wf:p.filter||'orig', isBase:(p.c===p.base), small:null, smallBg:null};
   $('edModal').classList.remove('hidden'); $('edModal').classList.add('flex');
   setEdMode('view');
 }
 function closeEditor(){
   if(cropper){ cropper.destroy(); cropper=null; }
+  if(cropUrl){ URL.revokeObjectURL(cropUrl); cropUrl=null; }
   $('edModal').classList.add('hidden'); $('edModal').classList.remove('flex');
   ed=null;
 }
 function renderPrev(){
   if(!ed) return;
-  const small=downscale(ed.wc,1100), out=applyFilter(small,ed.wf);
+  if(!ed.small) ed.small=downscale(ed.wc,1100);
+  if(ed.wf!=='orig' && !ed.smallBg) ed.smallBg=estimatePaperBg(ed.small);
+  const out = ed.wf==='orig' ? ed.small : applyFilter(ed.small,ed.wf,ed.smallBg);
   const pv=$('pgPrev'); pv.width=out.width; pv.height=out.height;
   pv.getContext('2d').drawImage(out,0,0);
   document.querySelectorAll('#edFilters .chip').forEach(x=>x.classList.toggle('on',x.dataset.v===ed.wf));
@@ -452,9 +631,9 @@ function rot(c,dir){
   const n=document.createElement('canvas'); n.width=c.height; n.height=c.width;
   const x=n.getContext('2d'); x.translate(n.width/2,n.height/2); x.rotate(dir*Math.PI/2); x.drawImage(c,-c.width/2,-c.height/2); return n;
 }
-$('edRotL').onclick=()=>{ ed.wc=rot(ed.wc,-1); edChanged=true; renderPrev(); };
-$('edRotR').onclick=()=>{ ed.wc=rot(ed.wc,1); edChanged=true; renderPrev(); };
-$('edReset').onclick=()=>{ ed.wc=cloneCanvas(ed.p.base); ed.wf='orig'; edChanged=true; renderPrev(); };
+$('edRotL').onclick=()=>{ ed.wc=rot(ed.wc,-1); ed.isBase=false; invalidateEdCache(); renderPrev(); };
+$('edRotR').onclick=()=>{ ed.wc=rot(ed.wc,1); ed.isBase=false; invalidateEdCache(); renderPrev(); };
+$('edReset').onclick=()=>{ ed.wc=cloneCanvas(ed.p.base); ed.wf='orig'; ed.isBase=true; invalidateEdCache(); renderPrev(); };
 
 // ---- क्रॉप ----
 $('edCrop').onclick=()=>{
@@ -470,11 +649,13 @@ $('edCrop').onclick=()=>{
 };
 
 // ---- बॉर्डर एडजस्ट (पर्स्पेक्टिव) ----
-const Q={pts:[],s:1,ox:0,oy:0,drag:-1};
+const Q={pts:[],s:1,ox:0,oy:0,drag:-1,dpr:1};
 $('edQuad').onclick=()=>{
   setEdMode('quad');
   const box=$('quadBox'), cv=$('quadC');
-  const cw=box.clientWidth, ch=box.clientHeight; cv.width=cw; cv.height=ch;
+  Q.dpr=Math.min(window.devicePixelRatio||1,2);
+  const cw=Math.round(box.clientWidth*Q.dpr), ch=Math.round(box.clientHeight*Q.dpr);
+  cv.width=cw; cv.height=ch;
   const W=ed.wc.width, H=ed.wc.height;
   Q.s=Math.min(cw/W,ch/H)*0.94; Q.ox=(cw-W*Q.s)/2; Q.oy=(ch-H*Q.s)/2;
   const mx=W*0.04, my=H*0.04;
@@ -484,17 +665,18 @@ $('edQuad').onclick=()=>{
 function drawQuad(){
   const cv=$('quadC'), x=cv.getContext('2d'), W=ed.wc.width, H=ed.wc.height;
   x.fillStyle='#000'; x.fillRect(0,0,cv.width,cv.height);
+  x.imageSmoothingQuality='high';
   x.drawImage(ed.wc,Q.ox,Q.oy,W*Q.s,H*Q.s);
   const P=Q.pts.map(p=>[p[0]*Q.s+Q.ox,p[1]*Q.s+Q.oy]);
   x.beginPath(); x.moveTo(P[0][0],P[0][1]); for(let i=1;i<4;i++) x.lineTo(P[i][0],P[i][1]); x.closePath();
-  x.fillStyle='rgba(34,197,94,.14)'; x.fill(); x.lineWidth=2; x.strokeStyle='#22c55e'; x.stroke();
-  P.forEach(p=>{ x.beginPath(); x.arc(p[0],p[1],15,0,Math.PI*2); x.fillStyle='rgba(34,197,94,.75)'; x.fill(); x.lineWidth=2; x.strokeStyle='#fff'; x.stroke(); });
+  x.fillStyle='rgba(34,197,94,.14)'; x.fill(); x.lineWidth=2*Q.dpr; x.strokeStyle='#22c55e'; x.stroke();
+  P.forEach(p=>{ x.beginPath(); x.arc(p[0],p[1],15*Q.dpr,0,Math.PI*2); x.fillStyle='rgba(34,197,94,.75)'; x.fill(); x.lineWidth=2*Q.dpr; x.strokeStyle='#fff'; x.stroke(); });
 }
 (function(){
   const cv=$('quadC');
   const pos=e=>{ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*(cv.width/r.width),(e.clientY-r.top)*(cv.height/r.height)]; };
   cv.addEventListener('pointerdown',e=>{
-    const [mx,my]=pos(e); let best=-1,bd=48;
+    const [mx,my]=pos(e); let best=-1,bd=48*Q.dpr;
     Q.pts.forEach((p,i)=>{ const d=Math.hypot(p[0]*Q.s+Q.ox-mx,p[1]*Q.s+Q.oy-my); if(d<bd){bd=d;best=i;} });
     Q.drag=best; if(best>=0){ cv.setPointerCapture(e.pointerId); e.preventDefault(); }
   });
@@ -510,12 +692,13 @@ function drawQuad(){
 function warp(src,pts){
   const [p0,p1,p2,p3]=pts, dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   let W=Math.max(dist(p0,p1),dist(p3,p2)), H=Math.max(dist(p0,p3),dist(p1,p2));
-  const k=Math.min(1,3000/Math.max(W,H)); W=Math.max(8,Math.round(W*k)); H=Math.max(8,Math.round(H*k));
+  const k=Math.min(1,MAXPX/Math.max(W,H)); W=Math.max(8,Math.round(W*k)); H=Math.max(8,Math.round(H*k));
   const x0=p0[0],y0=p0[1],x1=p1[0],y1=p1[1],x2=p2[0],y2=p2[1],x3=p3[0],y3=p3[1];
   const sx=x0-x1+x2-x3, sy=y0-y1+y2-y3; let a,b,c,d,e,f,g,h;
   if(Math.abs(sx)<1e-9 && Math.abs(sy)<1e-9){ a=x1-x0;b=x2-x1;c=x0;d=y1-y0;e=y2-y1;f=y0;g=0;h=0; }
   else{
     const dx1=x1-x2,dx2=x3-x2,dy1=y1-y2,dy2=y3-y2, det=dx1*dy2-dx2*dy1;
+    if(Math.abs(det)<1e-9) throw new Error('कोनों की स्थिति सही नहीं है।');
     g=(sx*dy2-dx2*sy)/det; h=(dx1*sy-sx*dy1)/det;
     a=x1-x0+g*x1; b=x3-x0+h*x3; c=x0; d=y1-y0+g*y1; e=y3-y0+h*y3; f=y0;
   }
@@ -547,13 +730,13 @@ $('edActCancel').onclick=()=>{
 };
 $('edActOk').onclick=async()=>{
   if(edMode==='crop' && cropper){
-    const c=cropper.getCroppedCanvas({maxWidth:4000,maxHeight:4000});
+    const c=cropper.getCroppedCanvas({maxWidth:MAXPX,maxHeight:MAXPX});
     cropper.destroy(); cropper=null;
-    if(c){ ed.wc=c; edChanged=true; }
+    if(c){ ed.wc=c; ed.isBase=false; invalidateEdCache(); }
     setEdMode('view');
   } else if(edMode==='quad'){
     $('edBusy').classList.remove('hidden'); $('edBusy').classList.add('flex'); await sleep(); await sleep();
-    try{ ed.wc=warp(ed.wc,Q.pts); edChanged=true; }catch(err){ alert('बॉर्डर एडजस्ट नहीं हो सका: '+err.message); }
+    try{ ed.wc=warp(ed.wc,Q.pts); ed.isBase=false; invalidateEdCache(); }catch(err){ alert('बॉर्डर एडजस्ट नहीं हो सका: '+err.message); }
     $('edBusy').classList.add('hidden'); $('edBusy').classList.remove('flex');
     setEdMode('view');
   }
@@ -564,18 +747,20 @@ $('edBack').onclick=()=>{ closeEditor(); };
 $('edDone').onclick=async()=>{
   const p=ed.p;
   $('edBusy').classList.remove('hidden'); $('edBusy').classList.add('flex'); await sleep(); await sleep();
-  p.c=ed.wc; p.filter=ed.wf;
-  p.cf = ed.wf==='orig' ? null : applyFilter(ed.wc,ed.wf);
-  p.w=p.c.width*p.ppx; p.h=p.c.height*p.ppx;
+  p.c = ed.isBase ? p.base : ed.wc;
+  p.filter = ed.wf;
+  p.cf = ed.wf==='orig' ? null : applyFilter(p.c, ed.wf);
+  p.w = p.c.width * p.ppx;
+  p.h = p.c.height * p.ppx;
   $('edBusy').classList.add('hidden'); $('edBusy').classList.remove('flex');
   closeEditor(); renderPages(); showDl(false);
 };
 
 /* =====================================================
-   PDF बनाना
+   PDF बनाना (फ़िल्टर पहले असली पेज पर, फिर A4 फिट — तेज़ व बिना बॉर्डर-हेलो)
    ===================================================== */
 function prepare(){
-  base=[]; sizes=[]; bflt=[];
+  jobItems=[];
   const a4=$('pmode').value==='a4';
   files.forEach(f=>f.pages.forEach(p=>{
     const src=p.c, fl=p.filter||'orig';
@@ -583,45 +768,93 @@ function prepare(){
       const land=src.width>src.height;
       const pw=land?841.89:595.28, ph=land?595.28:841.89;
       const k=2.2;
-      const c=document.createElement('canvas'); c.width=Math.round(pw*k); c.height=Math.round(ph*k);
-      const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
-      const m=20, s=Math.min((c.width-2*m)/src.width,(c.height-2*m)/src.height);
-      const dw=src.width*s, dh=src.height*s;
-      x.imageSmoothingQuality='high'; x.drawImage(src,(c.width-dw)/2,(c.height-dh)/2,dw,dh);
-      base.push(c); sizes.push([pw,ph]); bflt.push(fl);
-    } else { base.push(src); sizes.push([p.w,p.h]); bflt.push(fl); }
+      jobItems.push({src, cf:p.cf, fl, a4:true, pw, ph, cw:Math.round(pw*k), ch:Math.round(ph*k)});
+    } else {
+      jobItems.push({src, cf:p.cf, fl, a4:false, pw:p.w, ph:p.h, cw:src.width, ch:src.height});
+    }
   }));
 }
 
-function resample(c,w,h){
-  let cur=c;
-  while(cur.width/2>w && cur.height/2>h){
-    const n=document.createElement('canvas'); n.width=Math.max(1,Math.round(cur.width/2)); n.height=Math.max(1,Math.round(cur.height/2));
-    const x=n.getContext('2d'); x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high'; x.drawImage(cur,0,0,n.width,n.height); cur=n;
-  }
-  const t=document.createElement('canvas'); t.width=w; t.height=h;
-  const x=t.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,w,h);
-  x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high'; x.drawImage(cur,0,0,w,h);
-  return t;
-}
-function makeJpegs(f,q){
-  return base.map((c,i)=>{
-    const t=resample(c,Math.max(1,Math.round(c.width*f)),Math.max(1,Math.round(c.height*f)));
-    // फ़िल्टर अंतिम साइज़ पर लगता है, ताकि पतले अक्षर छोटा करने पर गायब/धुंधले न हों
-    return applyFilter(t,bflt[i]).toDataURL('image/jpeg',q);
+// किसी स्केल f पर फ़िल्टर सिर्फ़ एक बार लगता है (A4 के सफ़ेद मार्जिन से पहले)
+function renderAtScale(f){
+  return jobItems.map(it=>{
+    const W=Math.max(16,Math.round(it.cw*f)), H=Math.max(16,Math.round(it.ch*f));
+    if(it.a4){
+      const m=Math.max(4,Math.round(20*f));
+      const s=Math.min((W-2*m)/it.src.width, (H-2*m)/it.src.height);
+      const dw=Math.max(8,Math.round(it.src.width*s)), dh=Math.max(8,Math.round(it.src.height*s));
+      const docImg = (f===1 && it.cf && it.cf.width===dw && it.cf.height===dh)
+        ? it.cf
+        : applyFilter(resample(it.src, dw, dh), it.fl);
+      const c=document.createElement('canvas'); c.width=W; c.height=H;
+      const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,W,H);
+      x.imageSmoothingQuality='high';
+      x.drawImage(docImg, Math.round((W-dw)/2), Math.round((H-dh)/2), dw, dh);
+      return c;
+    } else {
+      if(f===1 && it.cf) return it.cf;
+      return applyFilter(resample(it.src, W, H), it.fl);
+    }
   });
+}
+
+function encodeJpegs(canvases, q){
+  return canvases.map(c=>c.toDataURL('image/jpeg', q));
 }
 const estimate = arr => arr.reduce((s,d)=>s+(d.length-23)*0.75,0)+1500*arr.length+3000;
 
 function buildPdf(jpegs){
   const {jsPDF}=window.jspdf; let doc=null;
   jpegs.forEach((d,i)=>{
-    const [w,h]=sizes[i], o=w>h?'l':'p';
+    const {pw:w, ph:h}=jobItems[i], o=w>h?'l':'p';
     if(i===0) doc=new jsPDF({unit:'pt',format:[w,h],orientation:o,compress:true});
     else doc.addPage([w,h],o);
     doc.addImage(d,'JPEG',0,0,w,h);
   });
   return new Uint8Array(doc.output('arraybuffer'));
+}
+
+// स्पेक-कम्प्लायंट PDF पैडिंग: xref से ठीक पहले कमेंट जोड़कर startxref अपडेट करना (%%EOF अंत में सुरक्षित)
+function padPdf(out, targetLen){
+  const target=Math.round(targetLen);
+  if(out.length>=target) return out;
+  const diff=target-out.length;
+  const tailStart=Math.max(0,out.length-512);
+  let tail='';
+  for(let i=tailStart;i<out.length;i++) tail+=String.fromCharCode(out[i]);
+  const m=tail.match(/(startxref\r?\n)(\d+)(\r?\n%%EOF\s*)$/);
+  if(m && diff>=5){
+    const oldOff=parseInt(m[2],10);
+    if(oldOff>0 && oldOff+4<out.length && out[oldOff]===120 && out[oldOff+1]===114 && out[oldOff+2]===101 && out[oldOff+3]===102){
+      const oldStr=m[2];
+      let padLen=diff;
+      for(let k=0;k<3;k++){
+        const newStr=String(oldOff+padLen);
+        padLen=diff-(newStr.length-oldStr.length);
+      }
+      if(padLen>=4){
+        const newStr=String(oldOff+padLen);
+        const startxrefNumPos=tailStart+m.index+m[1].length;
+        const p=new Uint8Array(target);
+        let pos=0;
+        p.set(out.subarray(0,oldOff),pos); pos+=oldOff;
+        p[pos++]=10; p[pos++]=37; // \n%
+        p.fill(32,pos,pos+padLen-3); pos+=padLen-3;
+        p[pos++]=10; // \n
+        p.set(out.subarray(oldOff,startxrefNumPos),pos); pos+=startxrefNumPos-oldOff;
+        for(let i=0;i<newStr.length;i++) p[pos++]=newStr.charCodeAt(i);
+        const afterNum=startxrefNumPos+oldStr.length;
+        p.set(out.subarray(afterNum),pos);
+        return p;
+      }
+    }
+  }
+  // फ़ॉलबैक (यदि अंतर बहुत छोटा हो)
+  const p=new Uint8Array(target);
+  p.set(out,0);
+  if(diff>=3){ p[out.length]=10; p[out.length+1]=37; p.fill(32,out.length+2,target-1); p[target-1]=10; }
+  else p.fill(32,out.length,target);
+  return p;
 }
 
 function targetBytes(){
@@ -641,48 +874,50 @@ $('go').addEventListener('click', async ()=>{
   try{
     status('पेज तैयार हो रहे हैं...'); await sleep();
     prepare();
-    let out, name='combined';
+    let out=null, name='combined';
     if(files.length===1) name=files[0].name.replace(/\.[^.]+$/,'');
     if(target===null){
-      out=buildPdf(makeJpegs(1,0.9));
+      showBar(45); await sleep();
+      const canvases=renderAtScale(1);
+      showBar(75); await sleep();
+      out=buildPdf(encodeJpegs(canvases,0.9));
     } else {
       const scales=[1,0.85,0.7,0.55,0.45,0.35,0.28,0.2,0.15,0.1];
-      let best=null, step=0;
-      for(const f of scales){
-        step++; showBar(10+step/scales.length*50); await sleep();
-        if(estimate(makeJpegs(f,0.05))>target) continue;
+      for(let si=0;si<scales.length;si++){
+        const f=scales[si];
+        showBar(10+(si+1)/scales.length*55); await sleep();
+        const canvases=renderAtScale(f);
+        if(estimate(encodeJpegs(canvases,0.05))>target*1.08) continue;
+
         let lo=0.05, hi=0.95, bq=0.05;
-        if(estimate(makeJpegs(f,hi))<=target) bq=hi;
+        if(estimate(encodeJpegs(canvases,hi))<=target) bq=hi;
         else for(let k=0;k<8;k++){
           const mid=(lo+hi)/2;
-          if(estimate(makeJpegs(f,mid))<=target){bq=mid;lo=mid;} else hi=mid;
+          if(estimate(encodeJpegs(canvases,mid))<=target){bq=mid;lo=mid;} else hi=mid;
           await sleep();
         }
-        best={f,q:bq}; break;
+        let q=bq, cand=null;
+        for(let k=0;k<12;k++){
+          showBar(65+k*2.5); await sleep();
+          cand=buildPdf(encodeJpegs(canvases,q));
+          if(cand.length<=target || q<=0.05) break;
+          q=Math.max(0.05,q-0.06);
+        }
+        if(cand && cand.length<=target){ out=cand; break; }
       }
-      if(!best){ status('इतने कम KB में यह फ़ाइल संभव नहीं। साइज़ थोड़ा बढ़ाएँ।','err'); $('go').disabled=false; hideBar(); return; }
-      let q=best.q;
-      for(let k=0;k<12;k++){
-        showBar(60+k*3); await sleep();
-        out=buildPdf(makeJpegs(best.f,q));
-        if(out.length<=target||q<=0.05) break;
-        q=Math.max(0.05,q-0.06);
-      }
-      if(out.length>target){ status('इतने कम KB में यह फ़ाइल संभव नहीं। साइज़ थोड़ा बढ़ाएँ।','err'); $('go').disabled=false; hideBar(); return; }
+      if(!out){ status('इतने कम KB में यह फ़ाइल संभव नहीं। साइज़ थोड़ा बढ़ाएँ।','err'); $('go').disabled=false; hideBar(); return; }
       if($('pad').checked && out.length<target){
-        const p=new Uint8Array(Math.round(target));
-        p.set(out,0); p[out.length]=10; p[out.length+1]=37;
-        p.fill(32,out.length+2,p.length-1); p[p.length-1]=10;
-        out=p;
+        out=padPdf(out, target);
       }
     }
-    const url=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
-    const a=$('dl'); a.href=url;
+    if(dlUrl) URL.revokeObjectURL(dlUrl);
+    dlUrl=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
+    const a=$('dl'); a.href=dlUrl;
     const custom = $('fname').value.trim().replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]/g,'_');
     if(custom) a.download = `${custom}.pdf`;
     else a.download = target===null ? `${name}.pdf` : `${name}_${Math.round(out.length/1024)}KB.pdf`;
     showDl(true); showBar(100);
-    status(`हो गया! नई PDF का साइज़: ${fmt(out.length)} • ${base.length} पेज`,'ok');
+    status(`हो गया! नई PDF का साइज़: ${fmt(out.length)} • ${jobItems.length} पेज`,'ok');
   }catch(err){ status('गड़बड़ हुई: '+err.message,'err'); }
   $('go').disabled=false;
   setTimeout(hideBar,600);
