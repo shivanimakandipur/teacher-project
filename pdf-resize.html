@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF साइज़ बदलें एवं इमेज से PDF बनाएँ (KB में) - deshimaster.in</title>
+  <meta name="description" content="फ़ोटो या PDF चुनें, एक PDF बनाएँ और 50 KB, 100 KB, 200 KB या अपनी पसंद के साइज़ में कम या ज़्यादा करें। ऑनलाइन फॉर्म, आधार, प्रमाणपत्र अपलोड हेतु उपयोगी।">
+  <meta name="robots" content="index, follow">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans Devanagari -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body { font-family: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .field { width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:14px; font-weight:600; background:#fff; }
+    .field:focus { outline:none; box-shadow:0 0 0 2px #10b981; border-color:#10b981; }
+    .chip { padding:8px 14px; border-radius:999px; background:#f1f5f9; color:#334155; font-size:13px; font-weight:700; border:2px solid transparent; transition:.15s; }
+    .chip.on { background:#d1fae5; border-color:#059669; color:#065f46; }
+    .item { display:flex; align-items:center; gap:6px; padding:8px 10px; border:1px solid #e2e8f0; border-radius:10px; margin-top:6px; font-size:12.5px; background:#f8fafc; }
+    .item .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; color:#0f172a; }
+    .item small { display:block; color:#64748b; font-weight:400; }
+    .item button { padding:5px 10px; border-radius:8px; background:#e2e8f0; font-size:13px; font-weight:700; }
+    .item button.x { background:#fee2e2; color:#b91c1c; }
+    #status.err { color:#b91c1c; font-weight:600; }
+    #status.ok { color:#15803d; font-weight:700; }
+    .seo-guide h3 { color:#065f46; font-size:17px; margin-bottom:10px; border-left:4px solid #059669; padding-left:10px; font-weight:800; }
+    .seo-guide p, .seo-guide li { font-size:13px; line-height:1.7; color:#334155; }
+    .seo-guide ul { padding-left:20px; margin-bottom:10px; list-style:disc; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+
+  <!-- Header / Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-2.5">
+        <div class="bg-emerald-600 text-white font-extrabold text-base px-2.5 py-1.5 rounded-lg shadow-sm">DM</div>
+        <div>
+          <span class="block font-bold text-lg text-slate-900 leading-tight">deshimaster.in</span>
+          <span class="block text-[10px] text-slate-500 uppercase tracking-wider font-semibold">देशी मास्टर - शिक्षक डिजिटल साथी</span>
+        </div>
+      </a>
+      <nav class="flex items-center gap-5 text-sm font-medium text-slate-600">
+        <a href="index.html" class="hover:text-emerald-600 transition">← होम पोर्टल</a>
+        <a href="shasanadesh.html" class="hidden sm:inline hover:text-emerald-600 transition">शासनादेश</a>
+        <a href="about.html" class="hidden sm:inline hover:text-emerald-600 transition">हमारे बारे में</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-3xl mx-auto px-3 sm:px-4 py-6 flex-grow w-full">
+
+    <!-- Top Title Bar -->
+    <div class="border-b border-slate-200 pb-3 mb-5">
+      <h1 class="text-xl font-bold text-slate-900 flex items-center gap-2"><span>📄</span> PDF साइज़ बदलें / इमेज से PDF बनाएँ</h1>
+      <p class="text-xs text-slate-500 mt-0.5">फ़ोटो या PDF चुनें, एक PDF बनाएँ और जितने KB की चाहिए उतनी करें</p>
+    </div>
+
+    <div class="space-y-4">
+
+      <!-- 1. फ़ाइल चयन -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <h2 class="text-sm font-bold text-emerald-800 mb-3 pb-2 border-b border-slate-100 flex items-center gap-1.5"><span>📂</span> फ़ाइलें चुनें</h2>
+        <label for="file" class="block text-center cursor-pointer py-5 border-2 border-dashed border-emerald-300 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-sm hover:bg-emerald-100 transition">
+          ➕ PDF या इमेज चुनें (एक से ज़्यादा भी)
+        </label>
+        <input type="file" id="file" accept="application/pdf,image/*" multiple class="hidden">
+        <div id="list" class="mt-2"></div>
+      </div>
+
+      <!-- 2. साइज़ -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <h2 class="text-sm font-bold text-emerald-800 mb-3 pb-2 border-b border-slate-100 flex items-center gap-1.5"><span>⚖️</span> फ़ाइल साइज़ चुनें</h2>
+        <div class="flex flex-wrap gap-2" id="chips"></div>
+        <div id="custom" class="hidden gap-2 mt-3">
+          <input type="number" id="cval" min="1" placeholder="कस्टम साइज़ लिखें" inputmode="decimal" class="field flex-1 min-w-0">
+          <select id="cunit" class="field" style="width:90px"><option value="1">KB</option><option value="1024">MB</option></select>
+        </div>
+        <label class="flex items-start gap-2 mt-4 text-xs text-slate-600 cursor-pointer">
+          <input type="checkbox" id="pad" checked class="mt-0.5 accent-emerald-600">
+          <span>ठीक उसी साइज़ (KB) की फ़ाइल बनाएँ (साइज़ बढ़ाने के लिए ज़रूरी)</span>
+        </label>
+      </div>
+
+      <!-- 3. विकल्प -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <h2 class="text-sm font-bold text-emerald-800 mb-3 pb-2 border-b border-slate-100 flex items-center gap-1.5"><span>⚙️</span> पेज व फ़ाइल नाम</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">इमेज का पेज साइज़:</label>
+            <select id="pmode" class="field">
+              <option value="a4">A4 पेज में फिट (सीधा, बीच में)</option>
+              <option value="orig">इमेज जितना ही पेज</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">फ़ाइल का नाम (खाली छोड़ें तो अपने-आप):</label>
+            <input type="text" id="fname" placeholder="जैसे: आधार_कार्ड" autocomplete="off" class="field">
+          </div>
+        </div>
+      </div>
+
+      <!-- Action -->
+      <div>
+        <button id="go" disabled class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white font-bold py-3 rounded-xl text-sm transition shadow-sm">PDF बनाएँ</button>
+        <progress id="bar" value="0" max="100" class="w-full mt-3 hidden"></progress>
+        <div id="status" class="mt-3 text-sm leading-relaxed text-slate-700"></div>
+        <a id="dl" class="hidden mt-3 text-center bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 rounded-xl text-sm transition shadow-sm">⬇️ PDF डाउनलोड करें</a>
+      </div>
+
+    </div>
+
+    <!-- जानकारी -->
+    <div class="seo-guide bg-white border border-slate-200 rounded-2xl p-6 shadow-sm mt-8">
+      <h3>ऑनलाइन फॉर्म हेतु PDF का साइज़ कैसे कम या ज़्यादा करें?</h3>
+      <p>सरकारी पोर्टल, भर्ती फॉर्म, छात्रवृत्ति व विभागीय वेबसाइटों पर प्रायः दस्तावेज़ एक निश्चित सीमा (जैसे 50 KB, 100 KB या 200 KB) में माँगे जाते हैं। यह टूल आपकी PDF या फ़ोटो को बिना किसी वेबसाइट पर अपलोड किए, सीधे आपके मोबाइल या कंप्यूटर में मनचाहे साइज़ की PDF में बदल देता है।</p>
+      <ul>
+        <li><strong>इमेज से PDF:</strong> एक या अनेक फ़ोटो चुनें, क्रम तय करें और एक ही PDF बनाएँ।</li>
+        <li><strong>साइज़ कम करना:</strong> पेज की क्वालिटी और रेज़ोल्यूशन अपने-आप संतुलित होकर लिखे गए KB के भीतर आ जाते हैं।</li>
+        <li><strong>साइज़ बढ़ाना:</strong> पहले क्वालिटी बढ़ाई जाती है, फिर भी कम पड़े तो फ़ाइल ठीक चुने गए साइज़ की कर दी जाती है।</li>
+        <li><strong>सुरक्षा:</strong> सारी प्रोसेसिंग आपके डिवाइस में ही होती है, आपके दस्तावेज़ कहीं अपलोड नहीं होते।</li>
+      </ul>
+      <p class="text-slate-500">नोट: पेज इमेज के रूप में जुड़ते हैं, इसलिए PDF का टेक्स्ट सेलेक्ट/कॉपी नहीं होगा। बहुत कम KB पर क्वालिटी घटेगी। पहली बार उपयोग में इंटरनेट आवश्यक है।</p>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
+    <div class="max-w-5xl mx-auto px-4">
+      <div class="flex flex-wrap justify-center gap-4 md:gap-6 mb-3 font-medium text-slate-600">
+        <a href="index.html" class="hover:text-emerald-600 transition">होम</a>
+        <a href="about.html" class="hover:text-emerald-600 transition">हमारे बारे में</a>
+        <a href="privacy-policy.html" class="hover:text-emerald-600 transition">गोपनीयता नीति (Privacy Policy)</a>
+        <a href="terms.html" class="hover:text-emerald-600 transition">नियम व शर्तें (Terms of Use)</a>
+        <a href="disclaimer.html" class="hover:text-emerald-600 transition">डिस्क्लेमर (Disclaimer)</a>
+      </div>
+      <p>© deshimaster.in (देशी मास्टर)। सर्वाधिकार सुरक्षित।</p>
+      <p class="mt-1 text-slate-400">परिषदीय प्राथमिक, उच्च प्राथमिक एवं कंपोजिट विद्यालयों के शिक्षकों को समर्पित स्वतंत्र डिजिटल पहल।</p>
+    </div>
+  </footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const sleep = () => new Promise(r => setTimeout(r, 0));
+const MAXPX = 2600;
+let files = [];
+let nid = 0;
+let sel = 'auto';
+let base = [], sizes = [];
+
+function status(t, cls){ const s=$('status'); s.textContent=t; s.className='mt-3 text-sm leading-relaxed text-slate-700 '+(cls||''); s.id='status'; }
+function fmt(b){ return b>=1048576 ? (b/1048576).toFixed(2)+' MB' : (b/1024).toFixed(1)+' KB'; }
+function showBar(v){ $('bar').classList.remove('hidden'); if(v!==undefined) $('bar').value=v; }
+function hideBar(){ $('bar').classList.add('hidden'); }
+function showDl(show){ $('dl').classList.toggle('hidden',!show); $('dl').classList.toggle('block',show); }
+
+// ---- साइज़ चिप्स ----
+const opts=[['auto','ऑटो'],['50','50 KB'],['100','100 KB'],['200','200 KB'],['300','300 KB'],['500','500 KB'],['1024','1 MB'],['custom','✏️ कस्टम']];
+opts.forEach(([v,t])=>{
+  const b=document.createElement('button'); b.className='chip'+(v===sel?' on':''); b.textContent=t; b.dataset.v=v;
+  b.onclick=()=>{ sel=v; document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.v===v)); const c=$('custom'); c.classList.toggle('hidden',v!=='custom'); c.classList.toggle('flex',v==='custom'); };
+  $('chips').appendChild(b);
+});
+
+// ---- फ़ाइल सूची ----
+function renderList(){
+  const L=$('list'); L.innerHTML='';
+  files.forEach((f,i)=>{
+    const d=document.createElement('div'); d.className='item';
+    const nm=document.createElement('div'); nm.className='nm'; nm.textContent=f.name;
+    const sm=document.createElement('small'); sm.textContent=`${f.pages.length} पेज • ${fmt(f.bytes)}`; nm.appendChild(sm);
+    d.appendChild(nm);
+    const mk=(t,cls,fn)=>{const b=document.createElement('button'); b.textContent=t; if(cls) b.className=cls; b.onclick=fn; d.appendChild(b);};
+    if(i>0) mk('↑','',()=>{[files[i-1],files[i]]=[files[i],files[i-1]];renderList();});
+    if(i<files.length-1) mk('↓','',()=>{[files[i+1],files[i]]=[files[i],files[i+1]];renderList();});
+    mk('✕','x',()=>{files.splice(i,1);renderList();});
+    L.appendChild(d);
+  });
+  const n=files.reduce((s,f)=>s+f.pages.length,0);
+  $('go').disabled = n===0;
+  $('go').textContent = n? `PDF बनाएँ (${n} पेज)` : 'PDF बनाएँ';
+}
+
+async function loadImage(file){
+  let bmp;
+  try{ bmp = await createImageBitmap(file,{imageOrientation:'from-image'}); }
+  catch(e){
+    bmp = await new Promise((res,rej)=>{const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=URL.createObjectURL(file);});
+  }
+  const W=bmp.width||bmp.naturalWidth, H=bmp.height||bmp.naturalHeight;
+  const s=Math.min(1,MAXPX/Math.max(W,H));
+  const c=document.createElement('canvas'); c.width=Math.round(W*s); c.height=Math.round(H*s);
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(bmp,0,0,c.width,c.height);
+  const ps=Math.min(1,842/Math.max(W,H));
+  return {c, w:W*ps, h:H*ps, img:true};
+}
+
+async function loadPdf(file){
+  const pdf = await pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise;
+  const out=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const page=await pdf.getPage(i);
+    const v1=page.getViewport({scale:1});
+    const S=Math.min(2, MAXPX/Math.max(v1.width,v1.height));
+    const vp=page.getViewport({scale:S});
+    const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+    const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+    await page.render({canvasContext:x,viewport:vp}).promise;
+    out.push({c,w:v1.width,h:v1.height,img:false});
+    status(`${file.name}: पेज ${i}/${pdf.numPages}`);
+    await sleep();
+  }
+  return out;
+}
+
+$('file').addEventListener('change', async e=>{
+  const list=[...e.target.files]; e.target.value='';
+  if(!list.length) return;
+  if(typeof pdfjsLib==='undefined' || !window.jspdf){ status('लाइब्रेरी लोड नहीं हुई, इंटरनेट चालू करके पेज रीफ़्रेश करें।','err'); return; }
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  $('go').disabled=true; showDl(false);
+  for(const f of list){
+    try{
+      status('पढ़ा जा रहा है: '+f.name);
+      let pages;
+      if(f.type==='application/pdf' || /\.pdf$/i.test(f.name)) pages=await loadPdf(f);
+      else if(f.type.startsWith('image/')) pages=[await loadImage(f)];
+      else { status(f.name+' सपोर्टेड नहीं है।','err'); continue; }
+      files.push({id:++nid,name:f.name,pages,bytes:f.size});
+    }catch(err){ status(f.name+' नहीं खुली: '+err.message,'err'); }
+  }
+  renderList();
+  if(files.length) status('तैयार। साइज़ चुनकर "PDF बनाएँ" दबाएँ।');
+});
+
+// ---- पेज तैयार करना ----
+function prepare(){
+  base=[]; sizes=[];
+  const a4=$('pmode').value==='a4';
+  files.forEach(f=>f.pages.forEach(p=>{
+    if(p.img && a4){
+      const land=p.c.width>p.c.height;
+      const pw=land?841.89:595.28, ph=land?595.28:841.89;
+      const k=1.8;
+      const c=document.createElement('canvas'); c.width=Math.round(pw*k); c.height=Math.round(ph*k);
+      const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+      const m=20, s=Math.min((c.width-2*m)/p.c.width,(c.height-2*m)/p.c.height);
+      const dw=p.c.width*s, dh=p.c.height*s;
+      x.drawImage(p.c,(c.width-dw)/2,(c.height-dh)/2,dw,dh);
+      base.push(c); sizes.push([pw,ph]);
+    } else { base.push(p.c); sizes.push([p.w,p.h]); }
+  }));
+}
+
+function makeJpegs(f,q){
+  return base.map(c=>{
+    const t=document.createElement('canvas');
+    t.width=Math.max(1,Math.round(c.width*f)); t.height=Math.max(1,Math.round(c.height*f));
+    const x=t.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,t.width,t.height);
+    x.drawImage(c,0,0,t.width,t.height);
+    return t.toDataURL('image/jpeg',q);
+  });
+}
+const estimate = arr => arr.reduce((s,d)=>s+(d.length-23)*0.75,0)+1500*arr.length+3000;
+
+function buildPdf(jpegs){
+  const {jsPDF}=window.jspdf; let doc=null;
+  jpegs.forEach((d,i)=>{
+    const [w,h]=sizes[i], o=w>h?'l':'p';
+    if(i===0) doc=new jsPDF({unit:'pt',format:[w,h],orientation:o,compress:true});
+    else doc.addPage([w,h],o);
+    doc.addImage(d,'JPEG',0,0,w,h);
+  });
+  return new Uint8Array(doc.output('arraybuffer'));
+}
+
+function targetBytes(){
+  if(sel==='auto') return null;
+  if(sel==='custom'){
+    const v=parseFloat($('cval').value); if(!v||v<=0) return NaN;
+    return v*parseFloat($('cunit').value)*1024;
+  }
+  return parseFloat(sel)*1024;
+}
+
+$('go').addEventListener('click', async ()=>{
+  const target=targetBytes();
+  if(Number.isNaN(target)){ status('कस्टम साइज़ लिखें।','err'); return; }
+  if(target!==null && target<5*1024){ status('कम से कम 5 KB लिखें।','err'); return; }
+  $('go').disabled=true; showDl(false); showBar(5);
+  try{
+    status('पेज तैयार हो रहे हैं...'); await sleep();
+    prepare();
+    let out, name='combined';
+    if(files.length===1) name=files[0].name.replace(/\.[^.]+$/,'');
+    if(target===null){
+      out=buildPdf(makeJpegs(1,0.9));
+    } else {
+      const scales=[1,0.85,0.7,0.55,0.45,0.35,0.28,0.2,0.15,0.1];
+      let best=null, step=0;
+      for(const f of scales){
+        step++; showBar(10+step/scales.length*50); await sleep();
+        if(estimate(makeJpegs(f,0.05))>target) continue;
+        let lo=0.05, hi=0.95, bq=0.05;
+        if(estimate(makeJpegs(f,hi))<=target) bq=hi;
+        else for(let k=0;k<8;k++){
+          const mid=(lo+hi)/2;
+          if(estimate(makeJpegs(f,mid))<=target){bq=mid;lo=mid;} else hi=mid;
+          await sleep();
+        }
+        best={f,q:bq}; break;
+      }
+      if(!best){ status('इतने कम KB में यह फ़ाइल संभव नहीं। साइज़ थोड़ा बढ़ाएँ।','err'); $('go').disabled=false; hideBar(); return; }
+      let q=best.q;
+      for(let k=0;k<12;k++){
+        showBar(60+k*3); await sleep();
+        out=buildPdf(makeJpegs(best.f,q));
+        if(out.length<=target||q<=0.05) break;
+        q=Math.max(0.05,q-0.06);
+      }
+      if(out.length>target){ status('इतने कम KB में यह फ़ाइल संभव नहीं। साइज़ थोड़ा बढ़ाएँ।','err'); $('go').disabled=false; hideBar(); return; }
+      if($('pad').checked && out.length<target){
+        const p=new Uint8Array(Math.round(target));
+        p.set(out,0); p[out.length]=10; p[out.length+1]=37;
+        p.fill(32,out.length+2,p.length-1); p[p.length-1]=10;
+        out=p;
+      }
+    }
+    const url=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
+    const a=$('dl'); a.href=url;
+    const custom = $('fname').value.trim().replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]/g,'_');
+    if(custom) a.download = `${custom}.pdf`;
+    else a.download = target===null ? `${name}.pdf` : `${name}_${Math.round(out.length/1024)}KB.pdf`;
+    showDl(true); showBar(100);
+    status(`हो गया! नई PDF का साइज़: ${fmt(out.length)} • ${base.length} पेज`,'ok');
+  }catch(err){ status('गड़बड़ हुई: '+err.message,'err'); }
+  $('go').disabled=false;
+  setTimeout(hideBar,600);
+});
+</script>
+
+</body>
+</html>
