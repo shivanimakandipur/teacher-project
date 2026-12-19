@@ -3,22 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PDF साइज़ बदलें एवं इमेज से PDF बनाएँ (KB में) - deshimaster.in</title>
-  <meta name="description" content="फ़ोटो या PDF चुनें, एक PDF बनाएँ और 50 KB, 100 KB, 200 KB या अपनी पसंद के साइज़ में कम या ज़्यादा करें। ऑनलाइन फॉर्म, आधार, प्रमाणपत्र अपलोड हेतु उपयोगी।">
+  <title>PDF साइज़ बदलें, इमेज से PDF एवं स्कैन फ़िल्टर (KB में) - deshimaster.in</title>
+  <meta name="description" content="फ़ोटो या PDF चुनें, घुमाएँ, क्रॉप व बॉर्डर एडजस्ट करें, डॉक्स/B&W स्कैन फ़िल्टर लगाएँ और 50 KB, 100 KB, 200 KB या कस्टम साइज़ की PDF बनाएँ। पूरी तरह आपके डिवाइस में।">
   <meta name="robots" content="index, follow">
 
-  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Noto Sans Devanagari -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
 
   <style>
     body { font-family: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     .field { width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:14px; font-weight:600; background:#fff; }
     .field:focus { outline:none; box-shadow:0 0 0 2px #10b981; border-color:#10b981; }
-    .chip { padding:8px 14px; border-radius:999px; background:#f1f5f9; color:#334155; font-size:13px; font-weight:700; border:2px solid transparent; transition:.15s; }
+    .chip { padding:8px 14px; border-radius:999px; background:#f1f5f9; color:#334155; font-size:13px; font-weight:700; border:2px solid transparent; transition:.15s; flex:none; }
     .chip.on { background:#d1fae5; border-color:#059669; color:#065f46; }
     .item { display:flex; align-items:center; gap:6px; padding:8px 10px; border:1px solid #e2e8f0; border-radius:10px; margin-top:6px; font-size:12.5px; background:#f8fafc; }
     .item .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; color:#0f172a; }
@@ -30,12 +29,25 @@
     .seo-guide h3 { color:#065f46; font-size:17px; margin-bottom:10px; border-left:4px solid #059669; padding-left:10px; font-weight:800; }
     .seo-guide p, .seo-guide li { font-size:13px; line-height:1.7; color:#334155; }
     .seo-guide ul { padding-left:20px; margin-bottom:10px; list-style:disc; }
+
+    /* पेज ग्रिड */
+    .pg { position:relative; border:2px solid #e2e8f0; border-radius:10px; background:#fff; overflow:hidden; cursor:pointer; }
+    .pg canvas { display:block; width:100%; height:130px; object-fit:contain; background:#f8fafc; }
+    .pg .lb { position:absolute; left:0; right:0; bottom:0; background:rgba(15,23,42,.65); color:#fff; font-size:10.5px; font-weight:700; padding:2px 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .pg .xx { position:absolute; top:4px; right:4px; width:24px; height:24px; border-radius:50%; background:#ef4444; color:#fff; font-size:12px; font-weight:800; line-height:24px; text-align:center; }
+    .pg .ed { position:absolute; top:4px; left:4px; padding:1px 6px; border-radius:999px; background:#059669; color:#fff; font-size:10px; font-weight:800; }
+
+    /* संपादन विंडो */
+    #edModal .tbtn { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; color:#fff; font-size:11px; font-weight:700; }
+    #edModal .tbtn span.i { font-size:20px; line-height:1; }
+    #edModal .tbtn:active { background:rgba(255,255,255,.15); }
+    #edFilters .chip { background:rgba(255,255,255,.15); color:#fff; border-color:transparent; }
+    #edFilters .chip.on { background:#fff; color:#0f766e; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
 
-  <!-- Header / Navigation Bar -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
       <a href="index.html" class="flex items-center gap-2.5">
         <div class="bg-emerald-600 text-white font-extrabold text-base px-2.5 py-1.5 rounded-lg shadow-sm">DM</div>
@@ -46,19 +58,17 @@
       </a>
       <nav class="flex items-center gap-5 text-sm font-medium text-slate-600">
         <a href="index.html" class="hover:text-emerald-600 transition">← होम पोर्टल</a>
-        <a href="shasanadesh.html" class="hidden sm:inline hover:text-emerald-600 transition">शासनादेश</a>
+        <a href="image-resize.html" class="hidden sm:inline hover:text-emerald-600 transition">फ़ोटो टूल</a>
         <a href="about.html" class="hidden sm:inline hover:text-emerald-600 transition">हमारे बारे में</a>
       </nav>
     </div>
   </header>
 
-  <!-- Main Container -->
   <main class="max-w-3xl mx-auto px-3 sm:px-4 py-6 flex-grow w-full">
 
-    <!-- Top Title Bar -->
     <div class="border-b border-slate-200 pb-3 mb-5">
-      <h1 class="text-xl font-bold text-slate-900 flex items-center gap-2"><span>📄</span> PDF साइज़ बदलें / इमेज से PDF बनाएँ</h1>
-      <p class="text-xs text-slate-500 mt-0.5">फ़ोटो या PDF चुनें, एक PDF बनाएँ और जितने KB की चाहिए उतनी करें</p>
+      <h1 class="text-xl font-bold text-slate-900 flex items-center gap-2"><span>📄</span> PDF साइज़ बदलें / फ़ोटो से PDF / स्कैन</h1>
+      <p class="text-xs text-slate-500 mt-0.5">फ़ोटो या PDF चुनें, पेज घुमाएँ-क्रॉप करें, स्कैन फ़िल्टर लगाएँ और जितने KB की चाहिए उतनी PDF बनाएँ</p>
     </div>
 
     <div class="space-y-4">
@@ -73,7 +83,14 @@
         <div id="list" class="mt-2"></div>
       </div>
 
-      <!-- 2. साइज़ -->
+      <!-- 2. पेज संपादन -->
+      <div id="pagesCard" class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <h2 class="text-sm font-bold text-emerald-800 mb-1 flex items-center gap-1.5"><span>🗂️</span> पेज देखें व संपादित करें</h2>
+        <p class="text-[11px] text-slate-500 mb-3 pb-2 border-b border-slate-100">किसी पेज पर दबाएँ: घुमाएँ, क्रॉप, बॉर्डर एडजस्ट, और मूल / फ़ोटो / डॉक्स / B&W / रंगीन फ़िल्टर।</p>
+        <div id="pages" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+      </div>
+
+      <!-- 3. साइज़ -->
       <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
         <h2 class="text-sm font-bold text-emerald-800 mb-3 pb-2 border-b border-slate-100 flex items-center gap-1.5"><span>⚖️</span> फ़ाइल साइज़ चुनें</h2>
         <div class="flex flex-wrap gap-2" id="chips"></div>
@@ -87,7 +104,7 @@
         </label>
       </div>
 
-      <!-- 3. विकल्प -->
+      <!-- 4. विकल्प -->
       <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
         <h2 class="text-sm font-bold text-emerald-800 mb-3 pb-2 border-b border-slate-100 flex items-center gap-1.5"><span>⚙️</span> पेज व फ़ाइल नाम</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -105,32 +122,60 @@
         </div>
       </div>
 
-      <!-- Action -->
       <div>
         <button id="go" disabled class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white font-bold py-3 rounded-xl text-sm transition shadow-sm">PDF बनाएँ</button>
         <progress id="bar" value="0" max="100" class="w-full mt-3 hidden"></progress>
         <div id="status" class="mt-3 text-sm leading-relaxed text-slate-700"></div>
         <a id="dl" class="hidden mt-3 text-center bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 rounded-xl text-sm transition shadow-sm">⬇️ PDF डाउनलोड करें</a>
       </div>
-
     </div>
 
-    <!-- जानकारी -->
     <div class="seo-guide bg-white border border-slate-200 rounded-2xl p-6 shadow-sm mt-8">
       <h3>ऑनलाइन फॉर्म हेतु PDF का साइज़ कैसे कम या ज़्यादा करें?</h3>
       <p>सरकारी पोर्टल, भर्ती फॉर्म, छात्रवृत्ति व विभागीय वेबसाइटों पर प्रायः दस्तावेज़ एक निश्चित सीमा (जैसे 50 KB, 100 KB या 200 KB) में माँगे जाते हैं। यह टूल आपकी PDF या फ़ोटो को बिना किसी वेबसाइट पर अपलोड किए, सीधे आपके मोबाइल या कंप्यूटर में मनचाहे साइज़ की PDF में बदल देता है।</p>
       <ul>
         <li><strong>इमेज से PDF:</strong> एक या अनेक फ़ोटो चुनें, क्रम तय करें और एक ही PDF बनाएँ।</li>
+        <li><strong>स्कैनर जैसा संपादन:</strong> हर पेज को घुमाएँ, क्रॉप करें या "बॉर्डर एडजस्ट" से तिरछे कागज़ को सीधा करें। "डॉक्स" और "B&W" फ़िल्टर से कागज़ सफ़ेद और लिखावट साफ़ दिखती है, और फ़ाइल का साइज़ भी कम रहता है।</li>
         <li><strong>साइज़ कम करना:</strong> पेज की क्वालिटी और रेज़ोल्यूशन अपने-आप संतुलित होकर लिखे गए KB के भीतर आ जाते हैं।</li>
         <li><strong>साइज़ बढ़ाना:</strong> पहले क्वालिटी बढ़ाई जाती है, फिर भी कम पड़े तो फ़ाइल ठीक चुने गए साइज़ की कर दी जाती है।</li>
         <li><strong>सुरक्षा:</strong> सारी प्रोसेसिंग आपके डिवाइस में ही होती है, आपके दस्तावेज़ कहीं अपलोड नहीं होते।</li>
       </ul>
       <p class="text-slate-500">नोट: पेज इमेज के रूप में जुड़ते हैं, इसलिए PDF का टेक्स्ट सेलेक्ट/कॉपी नहीं होगा। बहुत कम KB पर क्वालिटी घटेगी। पहली बार उपयोग में इंटरनेट आवश्यक है।</p>
     </div>
-
   </main>
 
-  <!-- Footer -->
+  <!-- ===== पेज संपादन विंडो ===== -->
+  <div id="edModal" class="fixed inset-0 z-[100] hidden flex-col bg-slate-900">
+    <div class="flex items-center justify-between px-3 py-2.5 bg-teal-600 text-white">
+      <button id="edBack" class="text-xl font-bold px-2">←</button>
+      <div id="edTitle" class="font-bold text-sm">पेज संपादन</div>
+      <button id="edDone" class="px-3 py-1 rounded-full bg-white/20 font-bold text-sm">✓ लागू</button>
+    </div>
+    <div id="edStage" class="relative flex-1 min-h-0 bg-black">
+      <canvas id="pgPrev" class="absolute inset-0 w-full h-full" style="object-fit:contain"></canvas>
+      <div id="cropBox" class="absolute inset-0 hidden"><img id="pgCropImg" alt="" style="max-width:100%;display:block"></div>
+      <div id="quadBox" class="absolute inset-0 hidden"><canvas id="quadC" style="width:100%;height:100%;touch-action:none;display:block"></canvas></div>
+      <div id="edBusy" class="absolute inset-0 hidden items-center justify-center bg-black/50 text-white font-bold text-sm">⏳ प्रोसेस हो रही है...</div>
+    </div>
+    <div id="edViewBar" class="bg-teal-600 text-white">
+      <div id="edFilters" class="flex gap-2 overflow-x-auto px-3 py-2"></div>
+      <div class="flex border-t border-white/20">
+        <button class="tbtn" id="edRotL"><span class="i">↺</span>बाएँ घुमाएँ</button>
+        <button class="tbtn" id="edRotR"><span class="i">↻</span>दाएँ घुमाएँ</button>
+        <button class="tbtn" id="edCrop"><span class="i">✂️</span>क्रॉप</button>
+        <button class="tbtn" id="edQuad"><span class="i">📐</span>बॉर्डर</button>
+        <button class="tbtn" id="edReset"><span class="i">↩</span>मूल पेज</button>
+      </div>
+    </div>
+    <div id="edActBar" class="hidden bg-teal-600 text-white">
+      <div id="edHint" class="text-center text-xs px-3 pt-2 opacity-90"></div>
+      <div class="flex gap-3 p-3">
+        <button id="edActCancel" class="flex-1 bg-white/20 font-bold py-3 rounded-xl text-sm">रद्द</button>
+        <button id="edActOk" class="flex-1 bg-white text-teal-700 font-bold py-3 rounded-xl text-sm">✓ ठीक</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
     <div class="max-w-5xl mx-auto px-4">
       <div class="flex flex-wrap justify-center gap-4 md:gap-6 mb-3 font-medium text-slate-600">
@@ -147,6 +192,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const sleep = () => new Promise(r => setTimeout(r, 0));
@@ -156,17 +202,19 @@ let nid = 0;
 let sel = 'auto';
 let base = [], sizes = [];
 
-function status(t, cls){ const s=$('status'); s.textContent=t; s.className='mt-3 text-sm leading-relaxed text-slate-700 '+(cls||''); s.id='status'; }
+function status(t, cls){ const s=$('status'); s.textContent=t; s.className='mt-3 text-sm leading-relaxed text-slate-700 '+(cls||''); }
 function fmt(b){ return b>=1048576 ? (b/1048576).toFixed(2)+' MB' : (b/1024).toFixed(1)+' KB'; }
 function showBar(v){ $('bar').classList.remove('hidden'); if(v!==undefined) $('bar').value=v; }
 function hideBar(){ $('bar').classList.add('hidden'); }
 function showDl(show){ $('dl').classList.toggle('hidden',!show); $('dl').classList.toggle('block',show); }
+function cloneCanvas(c){ const n=document.createElement('canvas'); n.width=c.width; n.height=c.height; n.getContext('2d').drawImage(c,0,0); return n; }
+function totalPages(){ return files.reduce((s,f)=>s+f.pages.length,0); }
 
 // ---- साइज़ चिप्स ----
 const opts=[['auto','ऑटो'],['50','50 KB'],['100','100 KB'],['200','200 KB'],['300','300 KB'],['500','500 KB'],['1024','1 MB'],['custom','✏️ कस्टम']];
 opts.forEach(([v,t])=>{
   const b=document.createElement('button'); b.className='chip'+(v===sel?' on':''); b.textContent=t; b.dataset.v=v;
-  b.onclick=()=>{ sel=v; document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.v===v)); const c=$('custom'); c.classList.toggle('hidden',v!=='custom'); c.classList.toggle('flex',v==='custom'); };
+  b.onclick=()=>{ sel=v; document.querySelectorAll('#chips .chip').forEach(x=>x.classList.toggle('on',x.dataset.v===v)); const c=$('custom'); c.classList.toggle('hidden',v!=='custom'); c.classList.toggle('flex',v==='custom'); };
   $('chips').appendChild(b);
 });
 
@@ -184,24 +232,50 @@ function renderList(){
     mk('✕','x',()=>{files.splice(i,1);renderList();});
     L.appendChild(d);
   });
-  const n=files.reduce((s,f)=>s+f.pages.length,0);
+  const n=totalPages();
   $('go').disabled = n===0;
   $('go').textContent = n? `PDF बनाएँ (${n} पेज)` : 'PDF बनाएँ';
+  renderPages();
 }
 
+// ---- पेज ग्रिड ----
+function thumbOf(p){
+  const src=p.cf||p.c; const t=document.createElement('canvas'); t.width=180; t.height=130;
+  const x=t.getContext('2d'); x.fillStyle='#f8fafc'; x.fillRect(0,0,180,130);
+  const s=Math.min(180/src.width,130/src.height); const w=src.width*s,h=src.height*s;
+  x.imageSmoothingQuality='high'; x.drawImage(src,(180-w)/2,(130-h)/2,w,h); return t;
+}
+function renderPages(){
+  const G=$('pages'); G.innerHTML='';
+  let k=0;
+  files.forEach(f=>f.pages.forEach((p,pi)=>{
+    k++;
+    const d=document.createElement('div'); d.className='pg';
+    d.appendChild(thumbOf(p));
+    const lb=document.createElement('div'); lb.className='lb'; lb.textContent=`${k}. ${f.name}`; d.appendChild(lb);
+    const x=document.createElement('div'); x.className='xx'; x.textContent='✕';
+    x.onclick=e=>{ e.stopPropagation(); f.pages.splice(pi,1); if(!f.pages.length) files=files.filter(z=>z!==f); renderList(); };
+    d.appendChild(x);
+    if(p.cf || p.c!==p.base){ const e=document.createElement('div'); e.className='ed'; e.textContent='✎ संपादित'; d.appendChild(e); }
+    d.onclick=()=>openEditor(p);
+    G.appendChild(d);
+  }));
+  $('pagesCard').classList.toggle('hidden', k===0);
+}
+
+// ---- लोड ----
 async function loadImage(file){
   let bmp;
   try{ bmp = await createImageBitmap(file,{imageOrientation:'from-image'}); }
-  catch(e){
-    bmp = await new Promise((res,rej)=>{const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=URL.createObjectURL(file);});
-  }
+  catch(e){ bmp = await new Promise((res,rej)=>{const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=URL.createObjectURL(file);}); }
   const W=bmp.width||bmp.naturalWidth, H=bmp.height||bmp.naturalHeight;
   const s=Math.min(1,MAXPX/Math.max(W,H));
   const c=document.createElement('canvas'); c.width=Math.round(W*s); c.height=Math.round(H*s);
   const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(bmp,0,0,c.width,c.height);
   const ps=Math.min(1,842/Math.max(W,H));
-  return {c, w:W*ps, h:H*ps, img:true};
+  return mkPage(c, W*ps, H*ps, true);
 }
+function mkPage(c,w,h,img){ return {c, base:c, cf:null, filter:'orig', w, h, ppx:w/c.width, img}; }
 
 async function loadPdf(file){
   const pdf = await pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise;
@@ -214,7 +288,7 @@ async function loadPdf(file){
     const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
     const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
     await page.render({canvasContext:x,viewport:vp}).promise;
-    out.push({c,w:v1.width,h:v1.height,img:false});
+    out.push(mkPage(c,v1.width,v1.height,false));
     status(`${file.name}: पेज ${i}/${pdf.numPages}`);
     await sleep();
   }
@@ -238,25 +312,255 @@ $('file').addEventListener('change', async e=>{
     }catch(err){ status(f.name+' नहीं खुली: '+err.message,'err'); }
   }
   renderList();
-  if(files.length) status('तैयार। साइज़ चुनकर "PDF बनाएँ" दबाएँ।');
+  if(files.length) status('तैयार। चाहें तो पेज पर दबाकर संपादित करें, फिर साइज़ चुनकर "PDF बनाएँ" दबाएँ।');
 });
 
-// ---- पेज तैयार करना ----
+/* =====================================================
+   फ़िल्टर (मूल / फ़ोटो / डॉक्स / B&W / रंगीन)
+   ===================================================== */
+const FILTERS=[['orig','मूल'],['photo','फ़ोटो'],['docs','डॉक्स'],['bw','B&W'],['color','रंगीन']];
+
+function downscale(c,max){
+  const s=Math.min(1,max/Math.max(c.width,c.height)); if(s>=1) return c;
+  const n=document.createElement('canvas'); n.width=Math.max(1,Math.round(c.width*s)); n.height=Math.max(1,Math.round(c.height*s));
+  const x=n.getContext('2d'); x.imageSmoothingQuality='high'; x.drawImage(c,0,0,n.width,n.height); return n;
+}
+// कागज़ की रोशनी का अनुमान (पृष्ठभूमि) — छोटे ग्रिड पर अधिकतम फ़िल्टर, फिर बड़ा कर के चिकना
+function paperBackground(src){
+  const cell=24, sw=Math.max(2,Math.ceil(src.width/cell)), sh=Math.max(2,Math.ceil(src.height/cell));
+  const sm=document.createElement('canvas'); sm.width=sw; sm.height=sh;
+  const sx=sm.getContext('2d'); sx.imageSmoothingQuality='high'; sx.drawImage(src,0,0,sw,sh);
+  const id=sx.getImageData(0,0,sw,sh), d=id.data;
+  const g=new Float32Array(sw*sh);
+  for(let i=0;i<sw*sh;i++) g[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
+  const R=2, m=new Float32Array(sw*sh);
+  for(let y=0;y<sh;y++) for(let x=0;x<sw;x++){
+    let mx=0;
+    for(let yy=Math.max(0,y-R);yy<=Math.min(sh-1,y+R);yy++) for(let xx=Math.max(0,x-R);xx<=Math.min(sw-1,x+R);xx++){ const v=g[yy*sw+xx]; if(v>mx) mx=v; }
+    m[y*sw+x]=mx;
+  }
+  for(let i=0;i<sw*sh;i++){ const v=m[i]; d[i*4]=d[i*4+1]=d[i*4+2]=v; d[i*4+3]=255; }
+  sx.putImageData(id,0,0);
+  const big=document.createElement('canvas'); big.width=src.width; big.height=src.height;
+  const bx=big.getContext('2d'); bx.imageSmoothingEnabled=true; bx.imageSmoothingQuality='high'; bx.drawImage(sm,0,0,big.width,big.height);
+  return bx.getImageData(0,0,big.width,big.height).data;
+}
+function applyFilter(src,name){
+  if(name==='orig') return src;
+  const c=document.createElement('canvas'); c.width=src.width; c.height=src.height;
+  const x=c.getContext('2d'); x.drawImage(src,0,0);
+  const id=x.getImageData(0,0,c.width,c.height), d=id.data, n=c.width*c.height;
+  const cl=v=>v<0?0:v>255?255:v;
+  if(name==='photo' || name==='color'){
+    const sat = name==='photo' ? 1.15 : 1.35, k = name==='photo' ? 1.1 : 1.05, b = name==='photo' ? 4 : 10;
+    let bg=null;
+    if(name==='color') bg=paperBackground(src);
+    for(let i=0;i<n;i++){
+      let r=d[i*4],g=d[i*4+1],bl=d[i*4+2];
+      if(bg){ const f=255/Math.max(bg[i*4],60); r*=f; g*=f; bl*=f; }
+      const l=0.299*r+0.587*g+0.114*bl;
+      r=l+(r-l)*sat; g=l+(g-l)*sat; bl=l+(bl-l)*sat;
+      d[i*4]=cl((r-128)*k+128+b); d[i*4+1]=cl((g-128)*k+128+b); d[i*4+2]=cl((bl-128)*k+128+b);
+    }
+  } else { // docs / bw
+    const bg=paperBackground(src);
+    for(let i=0;i<n;i++){
+      const l=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
+      let v=255*l/Math.max(bg[i*4],60);
+      if(name==='docs') v=cl((v-95)/(238-95)*255);
+      else v = v<178 ? 0 : 255;
+      d[i*4]=d[i*4+1]=d[i*4+2]=v;
+    }
+  }
+  x.putImageData(id,0,0);
+  return c;
+}
+
+/* =====================================================
+   पेज संपादन विंडो
+   ===================================================== */
+let ed=null;   // {p, wc, wf}
+let edMode='view', cropper=null, cropUrl=null;
+let edChanged=false;
+
+FILTERS.forEach(([v,t])=>{
+  const b=document.createElement('button'); b.className='chip'; b.textContent=t; b.dataset.v=v;
+  b.onclick=()=>{ if(!ed) return; ed.wf=v; edChanged=true; renderPrev(); };
+  $('edFilters').appendChild(b);
+});
+
+function openEditor(p){
+  ed={p, wc:cloneCanvas(p.c), wf:p.filter||'orig'}; edChanged=false;
+  $('edModal').classList.remove('hidden'); $('edModal').classList.add('flex');
+  setEdMode('view');
+}
+function closeEditor(){
+  if(cropper){ cropper.destroy(); cropper=null; }
+  $('edModal').classList.add('hidden'); $('edModal').classList.remove('flex');
+  ed=null;
+}
+function renderPrev(){
+  if(!ed) return;
+  const small=downscale(ed.wc,1100), out=applyFilter(small,ed.wf);
+  const pv=$('pgPrev'); pv.width=out.width; pv.height=out.height;
+  pv.getContext('2d').drawImage(out,0,0);
+  document.querySelectorAll('#edFilters .chip').forEach(x=>x.classList.toggle('on',x.dataset.v===ed.wf));
+}
+function setEdMode(m){
+  edMode=m;
+  $('cropBox').classList.toggle('hidden', m!=='crop');
+  $('quadBox').classList.toggle('hidden', m!=='quad');
+  $('pgPrev').classList.toggle('hidden', m!=='view');
+  $('edViewBar').classList.toggle('hidden', m!=='view');
+  $('edActBar').classList.toggle('hidden', m==='view');
+  $('edActBar').classList.toggle('block', m!=='view');
+  $('edTitle').textContent = m==='crop' ? 'क्रॉप करें' : m==='quad' ? 'बॉर्डर एडजस्ट' : 'पेज संपादन';
+  $('edDone').classList.toggle('hidden', m!=='view');
+  $('edHint').textContent = m==='crop' ? 'बॉक्स के कोने खींचकर चुनें।' : m==='quad' ? 'चारों हरे कोनों को कागज़ के कोनों पर ले जाएँ, कागज़ सीधा हो जाएगा।' : '';
+  if(m==='view') renderPrev();
+}
+function rot(c,dir){
+  const n=document.createElement('canvas'); n.width=c.height; n.height=c.width;
+  const x=n.getContext('2d'); x.translate(n.width/2,n.height/2); x.rotate(dir*Math.PI/2); x.drawImage(c,-c.width/2,-c.height/2); return n;
+}
+$('edRotL').onclick=()=>{ ed.wc=rot(ed.wc,-1); edChanged=true; renderPrev(); };
+$('edRotR').onclick=()=>{ ed.wc=rot(ed.wc,1); edChanged=true; renderPrev(); };
+$('edReset').onclick=()=>{ ed.wc=cloneCanvas(ed.p.base); ed.wf='orig'; edChanged=true; renderPrev(); };
+
+// ---- क्रॉप ----
+$('edCrop').onclick=()=>{
+  if(typeof Cropper==='undefined'){ alert('क्रॉप लाइब्रेरी लोड नहीं हुई, इंटरनेट चालू करके पेज रीफ़्रेश करें।'); return; }
+  ed.wc.toBlob(b=>{
+    if(cropUrl) URL.revokeObjectURL(cropUrl);
+    cropUrl=URL.createObjectURL(b);
+    const img=$('pgCropImg'); img.src=cropUrl;
+    setEdMode('crop');
+    if(cropper) cropper.destroy();
+    img.onload=()=>{ cropper=new Cropper(img,{viewMode:1,autoCropArea:0.95,background:false,responsive:true}); };
+  },'image/jpeg',0.95);
+};
+
+// ---- बॉर्डर एडजस्ट (पर्स्पेक्टिव) ----
+const Q={pts:[],s:1,ox:0,oy:0,drag:-1};
+$('edQuad').onclick=()=>{
+  setEdMode('quad');
+  const box=$('quadBox'), cv=$('quadC');
+  const cw=box.clientWidth, ch=box.clientHeight; cv.width=cw; cv.height=ch;
+  const W=ed.wc.width, H=ed.wc.height;
+  Q.s=Math.min(cw/W,ch/H)*0.94; Q.ox=(cw-W*Q.s)/2; Q.oy=(ch-H*Q.s)/2;
+  const mx=W*0.04, my=H*0.04;
+  Q.pts=[[mx,my],[W-mx,my],[W-mx,H-my],[mx,H-my]];
+  drawQuad();
+};
+function drawQuad(){
+  const cv=$('quadC'), x=cv.getContext('2d'), W=ed.wc.width, H=ed.wc.height;
+  x.fillStyle='#000'; x.fillRect(0,0,cv.width,cv.height);
+  x.drawImage(ed.wc,Q.ox,Q.oy,W*Q.s,H*Q.s);
+  const P=Q.pts.map(p=>[p[0]*Q.s+Q.ox,p[1]*Q.s+Q.oy]);
+  x.beginPath(); x.moveTo(P[0][0],P[0][1]); for(let i=1;i<4;i++) x.lineTo(P[i][0],P[i][1]); x.closePath();
+  x.fillStyle='rgba(34,197,94,.14)'; x.fill(); x.lineWidth=2; x.strokeStyle='#22c55e'; x.stroke();
+  P.forEach(p=>{ x.beginPath(); x.arc(p[0],p[1],15,0,Math.PI*2); x.fillStyle='rgba(34,197,94,.75)'; x.fill(); x.lineWidth=2; x.strokeStyle='#fff'; x.stroke(); });
+}
+(function(){
+  const cv=$('quadC');
+  const pos=e=>{ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*(cv.width/r.width),(e.clientY-r.top)*(cv.height/r.height)]; };
+  cv.addEventListener('pointerdown',e=>{
+    const [mx,my]=pos(e); let best=-1,bd=48;
+    Q.pts.forEach((p,i)=>{ const d=Math.hypot(p[0]*Q.s+Q.ox-mx,p[1]*Q.s+Q.oy-my); if(d<bd){bd=d;best=i;} });
+    Q.drag=best; if(best>=0){ cv.setPointerCapture(e.pointerId); e.preventDefault(); }
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(Q.drag<0) return; const [mx,my]=pos(e);
+    const W=ed.wc.width,H=ed.wc.height;
+    Q.pts[Q.drag]=[Math.min(W,Math.max(0,(mx-Q.ox)/Q.s)),Math.min(H,Math.max(0,(my-Q.oy)/Q.s))];
+    drawQuad(); e.preventDefault();
+  });
+  const up=()=>{ Q.drag=-1; };
+  cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+})();
+function warp(src,pts){
+  const [p0,p1,p2,p3]=pts, dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  let W=Math.max(dist(p0,p1),dist(p3,p2)), H=Math.max(dist(p0,p3),dist(p1,p2));
+  const k=Math.min(1,3000/Math.max(W,H)); W=Math.max(8,Math.round(W*k)); H=Math.max(8,Math.round(H*k));
+  const x0=p0[0],y0=p0[1],x1=p1[0],y1=p1[1],x2=p2[0],y2=p2[1],x3=p3[0],y3=p3[1];
+  const sx=x0-x1+x2-x3, sy=y0-y1+y2-y3; let a,b,c,d,e,f,g,h;
+  if(Math.abs(sx)<1e-9 && Math.abs(sy)<1e-9){ a=x1-x0;b=x2-x1;c=x0;d=y1-y0;e=y2-y1;f=y0;g=0;h=0; }
+  else{
+    const dx1=x1-x2,dx2=x3-x2,dy1=y1-y2,dy2=y3-y2, det=dx1*dy2-dx2*dy1;
+    g=(sx*dy2-dx2*sy)/det; h=(dx1*sy-sx*dy1)/det;
+    a=x1-x0+g*x1; b=x3-x0+h*x3; c=x0; d=y1-y0+g*y1; e=y3-y0+h*y3; f=y0;
+  }
+  const sw=src.width, sh=src.height, sd=src.getContext('2d').getImageData(0,0,sw,sh).data;
+  const out=document.createElement('canvas'); out.width=W; out.height=H;
+  const ox=out.getContext('2d'), oi=ox.createImageData(W,H), od=oi.data;
+  for(let j=0;j<H;j++){
+    const v=(j+0.5)/H;
+    for(let i=0;i<W;i++){
+      const u=(i+0.5)/W, den=g*u+h*v+1;
+      let X=(a*u+b*v+c)/den-0.5, Y=(d*u+e*v+f)/den-0.5;
+      if(X<0)X=0; else if(X>sw-1)X=sw-1; if(Y<0)Y=0; else if(Y>sh-1)Y=sh-1;
+      const xi=X|0, yi=Y|0, xf=X-xi, yf=Y-yi, xj=xi+1<sw?xi+1:xi, yj=yi+1<sh?yi+1:yi;
+      const i00=(yi*sw+xi)*4, i10=(yi*sw+xj)*4, i01=(yj*sw+xi)*4, i11=(yj*sw+xj)*4, o=(j*W+i)*4;
+      for(let ch=0;ch<3;ch++){
+        od[o+ch]=(sd[i00+ch]*(1-xf)+sd[i10+ch]*xf)*(1-yf)+(sd[i01+ch]*(1-xf)+sd[i11+ch]*xf)*yf;
+      }
+      od[o+3]=255;
+    }
+  }
+  ox.putImageData(oi,0,0);
+  return out;
+}
+
+// ---- क्रॉप / बॉर्डर: ठीक व रद्द ----
+$('edActCancel').onclick=()=>{
+  if(cropper){ cropper.destroy(); cropper=null; }
+  setEdMode('view');
+};
+$('edActOk').onclick=async()=>{
+  if(edMode==='crop' && cropper){
+    const c=cropper.getCroppedCanvas({maxWidth:4000,maxHeight:4000});
+    cropper.destroy(); cropper=null;
+    if(c){ ed.wc=c; edChanged=true; }
+    setEdMode('view');
+  } else if(edMode==='quad'){
+    $('edBusy').classList.remove('hidden'); $('edBusy').classList.add('flex'); await sleep(); await sleep();
+    try{ ed.wc=warp(ed.wc,Q.pts); edChanged=true; }catch(err){ alert('बॉर्डर एडजस्ट नहीं हो सका: '+err.message); }
+    $('edBusy').classList.add('hidden'); $('edBusy').classList.remove('flex');
+    setEdMode('view');
+  }
+};
+
+// ---- पेज पर लागू करना ----
+$('edBack').onclick=()=>{ closeEditor(); };
+$('edDone').onclick=async()=>{
+  const p=ed.p;
+  $('edBusy').classList.remove('hidden'); $('edBusy').classList.add('flex'); await sleep(); await sleep();
+  p.c=ed.wc; p.filter=ed.wf;
+  p.cf = ed.wf==='orig' ? null : applyFilter(ed.wc,ed.wf);
+  p.w=p.c.width*p.ppx; p.h=p.c.height*p.ppx;
+  $('edBusy').classList.add('hidden'); $('edBusy').classList.remove('flex');
+  closeEditor(); renderPages(); showDl(false);
+};
+
+/* =====================================================
+   PDF बनाना
+   ===================================================== */
 function prepare(){
   base=[]; sizes=[];
   const a4=$('pmode').value==='a4';
   files.forEach(f=>f.pages.forEach(p=>{
+    const src=p.cf||p.c;
     if(p.img && a4){
-      const land=p.c.width>p.c.height;
+      const land=src.width>src.height;
       const pw=land?841.89:595.28, ph=land?595.28:841.89;
       const k=1.8;
       const c=document.createElement('canvas'); c.width=Math.round(pw*k); c.height=Math.round(ph*k);
       const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
-      const m=20, s=Math.min((c.width-2*m)/p.c.width,(c.height-2*m)/p.c.height);
-      const dw=p.c.width*s, dh=p.c.height*s;
-      x.drawImage(p.c,(c.width-dw)/2,(c.height-dh)/2,dw,dh);
+      const m=20, s=Math.min((c.width-2*m)/src.width,(c.height-2*m)/src.height);
+      const dw=src.width*s, dh=src.height*s;
+      x.drawImage(src,(c.width-dw)/2,(c.height-dh)/2,dw,dh);
       base.push(c); sizes.push([pw,ph]);
-    } else { base.push(p.c); sizes.push([p.w,p.h]); }
+    } else { base.push(src); sizes.push([p.w,p.h]); }
   }));
 }
 
@@ -346,6 +650,5 @@ $('go').addEventListener('click', async ()=>{
   setTimeout(hideBar,600);
 });
 </script>
-
 </body>
 </html>
