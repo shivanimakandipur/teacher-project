@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GPS कैमरा</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111;color:#fff;font-family:system-ui,sans-serif;text-align:center}
+main{max-width:600px;margin:auto;padding:10px}
+video,canvas{width:100%;border-radius:8px;background:#000}
+input[type=text]{width:100%;padding:11px;border-radius:8px;border:0;font-size:16px;margin:8px 0}
+button,.btn{display:inline-block;border:0;border-radius:30px;padding:13px 22px;margin:5px;font-size:17px;background:#1a73e8;color:#fff;text-decoration:none}
+button:disabled{background:#555}
+#status{font-size:14px;line-height:1.5;padding:8px;background:#222;border-radius:8px;margin-bottom:8px;white-space:pre-line}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div id="status">लोकेशन खोजी जा रही है…</div>
+  <div id="live">
+    <video id="video" autoplay playsinline muted></video>
+    <input type="text" id="note" placeholder="नोट (जैसे विद्यालय का नाम) - वैकल्पिक" maxlength="60">
+    <button id="shoot" disabled>📷 फोटो खींचें</button>
+    <button id="flip">🔄 कैमरा बदलें</button>
+    <button id="key">🔑 Google Key</button>
+    <input type="file" id="file" class="hide" accept="image/*" capture="environment">
+  </div>
+  <div id="result" class="hide">
+    <canvas id="canvas"></canvas>
+    <a class="btn" id="save">⬇️ सेव करें</a>
+    <button id="share">📤 शेयर करें</button>
+    <button id="again">↩️ नई फोटो</button>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const video = $('video'), canvas = $('canvas');
+// Google Maps Geocoding API की key यहाँ ' ' के बीच में चिपकाएँ (गाँव का सटीक नाम इसी से आता है)
+let GOOGLE_KEY = '', googleErr = '';
+try { GOOGLE_KEY = localStorage.getItem('gpsKey') || GOOGLE_KEY; } catch (e) {}
+let pos = null, address = null, addrAt = null, heading = null;
+let stream = null, facing = 'environment', useFile = false, blob = null, geoError = '';
+
+try { $('note').value = localStorage.getItem('gpsNote') || ''; } catch (e) {}
+
+function showStatus() {
+  if (geoError && !pos) { $('status').textContent = geoError; return; }
+  if (!pos) return;
+  const c = pos.coords;
+  $('status').textContent = '📍 ' + c.latitude.toFixed(6) + ', ' + c.longitude.toFixed(6) +
+    '  (±' + Math.round(c.accuracy) + ' मी.)\n' +
+    (c.accuracy > 50 ? '⏳ लोकेशन अभी सटीक नहीं है, खुली जगह में रुकें (50 मी. से कम चाहिए)\n' : '') + (address ? address.full : 'पता खोजा जा रहा है / उपलब्ध नहीं') +
+    (GOOGLE_KEY ? (googleErr ? '\n⚠️ Google key में समस्या: ' + googleErr + '\n(मुफ़्त नक्शे से काम चल रहा है)' : '\n✅ Google नक्शा') : '\nमुफ़्त नक्शा (Google Key नहीं डाली)');
+}
+
+function ready() { return pos && Date.now() - pos.timestamp < 120000 && pos.coords.accuracy <= 50; }
+setInterval(() => {
+  $('shoot').disabled = !ready();
+}, 1000);
+
+/* ---------- लोकेशन ---------- */
+function startGeo() {
+  if (!navigator.geolocation) { geoError = 'इस ब्राउज़र में GPS उपलब्ध नहीं है।'; showStatus(); return; }
+  navigator.geolocation.watchPosition(p => {
+    pos = p; geoError = '';
+    $('shoot').disabled = !ready();
+    lookup(p.coords.latitude, p.coords.longitude);
+    showStatus();
+  }, err => {
+    geoError = err.code === 1
+      ? '❌ लोकेशन की अनुमति नहीं मिली।\nब्राउज़र में Location को Allow करें। अगर पूछा ही नहीं गया, तो इस फ़ाइल को https वेबसाइट पर डालकर खोलें।'
+      : '⚠️ लोकेशन नहीं मिल रही। फ़ोन का GPS चालू करें और खुली जगह में आएँ।';
+    showStatus();
+  }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+}
+
+function metres(a, b, c, d) {
+  const x = (d - b) * Math.cos((a + c) * Math.PI / 360), y = c - a;
+  return Math.sqrt(x * x + y * y) * 111320;
+}
+
+async function googleLookup(lat, lon) {
+  if (!GOOGLE_KEY) return null;
+  try {
+    const r = await fetch('https://maps.googleapis.com/maps/api/geocode/json?latlng=' + lat + ',' + lon + '&language=en&key=' + GOOGLE_KEY);
+    const j = await r.json();
+    googleErr = j.status === 'OK' ? '' : j.status + (j.error_message ? ' - ' + j.error_message : '');
+    if (j.status !== 'OK') { showStatus(); return null; }
+    const get = t => { for (const res of j.results) for (const c of res.address_components) if (c.types.includes(t)) return c.long_name; return ''; };
+    const place = get('sublocality_level_1') || get('locality') || get('administrative_area_level_3') || get('sublocality') || get('neighborhood');
+    const title = [place, get('administrative_area_level_1'), get('country')].filter(Boolean).join(', ');
+    return { title: title || j.results[0].formatted_address, full: j.results[0].formatted_address };
+  } catch (e) { return null; }
+}
+
+let looking = false, lastTry = 0;
+async function lookup(lat, lon) {
+  if (looking || Date.now() - lastTry < 5000) return;
+  if (address && metres(addrAt[0], addrAt[1], lat, lon) < 50) return;
+  looking = true; lastTry = Date.now();
+  let result = await googleLookup(lat, lon);
+  const viaGoogle = !!result;
+  if (!viaGoogle) try {
+    const r = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=en&zoom=18&lat=' + lat + '&lon=' + lon);
+    const j = await r.json(), a = j.address;
+    result = {
+      title: [a.hamlet || a.village || a.town || a.city || a.suburb || a.county, a.state, a.country].filter(Boolean).join(', '),
+      full: j.display_name
+    };
+  } catch (e) {
+    try {
+      const r = await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude=' + lat + '&longitude=' + lon);
+      const j = await r.json();
+      const title = [j.locality || j.city, j.principalSubdivision, j.countryName].filter(Boolean).join(', ');
+      if (title) result = { title, full: [title, j.postcode].filter(Boolean).join(' - ') };
+    } catch (e2) {}
+  }
+  if (!viaGoogle) try {
+    const q = '[out:json][timeout:10];node(around:2500,' + lat + ',' + lon + ')[place~"^(village|hamlet|town|suburb)$"][name];out 40;';
+    const r = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
+    const j = await r.json(); let best = null, bd = 1e9;
+    j.elements.forEach(e => { const d = metres(lat, lon, e.lat, e.lon); if (d < bd) { bd = d; best = e; } });
+    if (best) {
+      const nm = best.tags['name:en'] || best.tags.name;
+      if (!result) result = { title: nm, full: nm };
+      else {
+        const i = result.title.indexOf(',');
+        result.title = nm + (i >= 0 ? result.title.slice(i) : '');
+        result.full = nm + ' (~' + Math.round(bd) + ' m), ' + result.full;
+      }
+    }
+  } catch (e) {}
+  if (result) { address = result; addrAt = [lat, lon]; }
+  looking = false;
+  showStatus();
+}
+
+/* ---------- दिशा (कम्पास) ---------- */
+function onOrient(e) {
+  if (typeof e.webkitCompassHeading === 'number') heading = e.webkitCompassHeading;
+  else if (e.absolute && e.alpha !== null) heading = (360 - e.alpha) % 360;
+}
+window.addEventListener('deviceorientationabsolute', onOrient);
+window.addEventListener('deviceorientation', onOrient);
+document.addEventListener('click', () => {
+  if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission)
+    DeviceOrientationEvent.requestPermission().catch(() => {});
+}, { once: true });
+
+/* ---------- कैमरा ---------- */
+async function startCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false
+    });
+    video.srcObject = stream;
+    useFile = false;
+    video.classList.remove('hide'); $('flip').classList.remove('hide');
+  } catch (e) {
+    useFile = true; // फ़ोन का अपना कैमरा खुलेगा
+    video.classList.add('hide'); $('flip').classList.add('hide');
+  }
+}
+$('key').onclick = () => {
+  const k = prompt('अपनी Google API key चिपकाएँ।\nहटाने के लिए खाली छोड़कर OK दबाएँ।', GOOGLE_KEY);
+  if (k === null) return;
+  GOOGLE_KEY = k.trim(); googleErr = '';
+  try { localStorage.setItem('gpsKey', GOOGLE_KEY); } catch (e) {}
+  address = null; lastTry = 0;
+  if (pos) lookup(pos.coords.latitude, pos.coords.longitude);
+  showStatus();
+};
+$('flip').onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; startCamera(); };
+
+$('shoot').onclick = () => {
+  if (!ready()) { alert('ताज़ा लोकेशन का इंतज़ार करें।'); return; }
+  if (useFile) { $('file').click(); return; }
+  if (!video.videoWidth) { alert('कैमरा अभी तैयार नहीं है।'); return; }
+  makePhoto(video, video.videoWidth, video.videoHeight);
+};
+
+$('file').onchange = () => {
+  const f = $('file').files[0];
+  $('file').value = '';
+  if (!f) return;
+  if (Date.now() - f.lastModified > 180000) { alert('पुरानी फोटो नहीं चलेगी, कैमरे से नई फोटो खींचें।'); return; }
+  if (!ready()) { alert('लोकेशन पुरानी हो गई, दोबारा फोटो खींचें।'); return; }
+  const img = new Image();
+  img.onload = () => { makePhoto(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(img.src); };
+  img.src = URL.createObjectURL(f);
+};
+
+/* ---------- फोटो पर जानकारी ---------- */
+function plusCode(lat, lon) {
+  const A = '23456789CFGHJMPQRVWX';
+  let y = Math.floor((lat + 90) * 8000), x = Math.floor((lon + 180) * 8000), code = '';
+  for (let i = 0; i < 5; i++) {
+    code = A[y % 20] + A[x % 20] + code;
+    y = Math.floor(y / 20); x = Math.floor(x / 20);
+  }
+  return code.slice(4, 8) + '+' + code.slice(8);
+}
+
+function drawCompass(ctx, x, y, r, dir) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let a = 0; a < 360; a += 10) {
+    const t = (a - dir) * Math.PI / 180, inner = r * (a % 30 ? .92 : .85);
+    ctx.lineWidth = r * .015;
+    ctx.beginPath();
+    ctx.moveTo(Math.sin(t) * r, -Math.cos(t) * r);
+    ctx.lineTo(Math.sin(t) * inner, -Math.cos(t) * inner);
+    ctx.stroke();
+  }
+  ['N', 'E', 'S', 'W'].forEach((n, i) => {
+    const t = (i * 90 - dir) * Math.PI / 180;
+    ctx.fillStyle = n === 'N' ? '#ff5252' : '#fff';
+    ctx.font = 'bold ' + r * .22 + 'px sans-serif';
+    ctx.fillText(n, Math.sin(t) * r * .66, -Math.cos(t) * r * .66);
+  });
+  ctx.fillStyle = '#ffd54f';
+  ctx.beginPath(); ctx.moveTo(0, -r * .84); ctx.lineTo(-r * .09, -r * 1.02); ctx.lineTo(r * .09, -r * 1.02); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold ' + r * .2 + 'px sans-serif';
+  ctx.fillText(Math.round(dir) % 360 + '°', 0, 0);
+  ctx.restore();
+}
+function loadTile(lat, lon) {
+  if (location.protocol !== 'https:') return Promise.resolve(null);
+  const z = 16, n = 2 ** z, rad = lat * Math.PI / 180;
+  const x = (lon + 180) / 360 * n, y = (1 - Math.asinh(Math.tan(rad)) / Math.PI) / 2 * n;
+  return new Promise(done => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => done({ img, fx: x % 1, fy: y % 1 });
+    img.onerror = () => done(null);
+    setTimeout(() => done(null), 4000);
+    img.src = 'https://tile.openstreetmap.org/' + z + '/' + Math.floor(x) + '/' + Math.floor(y) + '.png';
+  });
+}
+
+function wrap(ctx, text, width) {
+  const lines = []; let line = '';
+  for (const word of text.split(' ')) {
+    const next = line ? line + ' ' + word : word;
+    if (line && ctx.measureText(next).width > width) { lines.push(line); line = word; }
+    else line = next;
+  }
+  if (line) lines.push(line);
+  return lines.slice(0, 3);
+}
+
+async function makePhoto(source, w, h) {
+  // क्लिक के समय की जानकारी पहले ही रोक लें
+  const c = pos.coords, now = new Date(), dir = heading;
+  const addr = address && metres(addrAt[0], addrAt[1], c.latitude, c.longitude) < 150 ? address : null;
+  const note = $('note').value.trim();
+  try { localStorage.setItem('gpsNote', note); } catch (e) {}
+
+  const scale = Math.min(1, 2000 / Math.max(w, h));
+  canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+
+  const tile = await loadTile(c.latitude, c.longitude);
+  const W = canvas.width, H = canvas.height, u = Math.min(W, H) / 100;
+  const pad = 2 * u, mapSize = tile ? 24 * u : 0;
+  const dial = dir === null ? 0 : 22 * u, left = Math.max(mapSize, dial);
+  const tx = pad * 2 + (left ? left + pad : 0), tw = W - tx - pad * 2;
+
+  const off = -now.getTimezoneOffset();
+  const two = n => String(Math.floor(n)).padStart(2, '0');
+  const when = now.toLocaleDateString('en-GB', { weekday: 'long' }) + ', ' +
+    two(now.getDate()) + '/' + two(now.getMonth() + 1) + '/' + now.getFullYear() + ' ' +
+    now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+    ' GMT ' + (off >= 0 ? '+' : '-') + two(Math.abs(off) / 60) + ':' + two(Math.abs(off) % 60);
+
+  const rows = [];
+  const add = (text, size, bold) => {
+    const font = (bold ? 'bold ' : '') + size * u + 'px system-ui,sans-serif';
+    ctx.font = font;
+    wrap(ctx, text, tw).forEach(t => rows.push({ t, font, h: size * u * 1.35 }));
+  };
+  const title = addr ? addr.title : '';
+  if (title) add(title + ' 🇮🇳', 4.2, true);
+  if (addr) add(plusCode(c.latitude, c.longitude) + ', ' + addr.full, 2.6);
+  else add('Plus Code: ' + plusCode(c.latitude, c.longitude), 2.8, true);
+  add('Lat ' + c.latitude.toFixed(6) + '°  Long ' + c.longitude.toFixed(6) + '°', 2.8);
+  add(when, 2.8);
+  if (dir !== null) add('Azimuth/Bearing: ' + dir.toFixed(2) + '° ' + ['N','NE','E','SE','S','SW','W','NW'][Math.round(dir / 45) % 8], 2.8);
+  add('Accuracy ±' + Math.round(c.accuracy) + ' m' + (c.altitude !== null ? '  |  Altitude ' + Math.round(c.altitude) + ' m' : ''), 2.6);
+  if (note) add('Note: ' + note, 2.8);
+
+  const textH = rows.reduce((s, r) => s + r.h, 0);
+  const boxH = Math.max(textH, mapSize + (mapSize && dial ? pad : 0) + dial) + pad * 2, top = H - boxH - pad;
+  ctx.fillStyle = 'rgba(0,0,0,.6)';
+  ctx.fillRect(pad, top, W - pad * 2, boxH);
+
+  if (tile) {
+    const mx = pad * 2, my = top + pad, k = mapSize / 256;
+    ctx.save(); ctx.beginPath(); ctx.rect(mx, my, mapSize, mapSize); ctx.clip();
+    // जगह को नक्शे के बीच में रखें
+    const zoom = 2;
+    ctx.drawImage(tile.img, mx + mapSize / 2 - tile.fx * 256 * k * zoom,
+      my + mapSize / 2 - tile.fy * 256 * k * zoom, mapSize * zoom, mapSize * zoom);
+    ctx.fillStyle = '#e53935'; ctx.beginPath();
+    ctx.arc(mx + mapSize / 2, my + mapSize / 2, 1.2 * u, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.fillRect(mx, my + mapSize - 2.6 * u, mapSize, 2.6 * u);
+    ctx.fillStyle = '#000'; ctx.font = 1.7 * u + 'px sans-serif'; ctx.textBaseline = 'bottom';
+    ctx.fillText('© OpenStreetMap', mx + .5 * u, my + mapSize - .3 * u);
+    ctx.restore();
+  }
+
+  if (dial) drawCompass(ctx, pad * 2 + left / 2, top + pad + (mapSize ? mapSize + pad : 0) + dial / 2, dial / 2 * .95, dir);
+
+  // अपना नाम-पट्टा
+  ctx.font = 'bold ' + 2.6 * u + 'px system-ui,sans-serif';
+  const tag = '📷 GPS कैमरा', bw = ctx.measureText(tag).width + 3 * u;
+  ctx.fillStyle = 'rgba(0,0,0,.6)';
+  ctx.fillRect(W - pad - bw, top - 4.6 * u, bw, 4.6 * u);
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle';
+  ctx.fillText(tag, W - pad - bw + 1.5 * u, top - 2.3 * u);
+
+  ctx.textBaseline = 'top';
+  let y = top + pad;
+  rows.forEach(r => { ctx.font = r.font; ctx.fillText(r.t, tx, y); y += r.h; });
+
+  canvas.toBlob(b => {
+    blob = b;
+    $('save').href = URL.createObjectURL(b);
+    $('save').download = 'GPS_' + now.getFullYear() + two(now.getMonth() + 1) + two(now.getDate()) + '_' +
+      two(now.getHours()) + two(now.getMinutes()) + two(now.getSeconds()) + '.jpg';
+    $('live').classList.add('hide'); $('result').classList.remove('hide');
+  }, 'image/jpeg', .92);
+}
+
+$('share').onclick = async () => {
+  const file = new File([blob], $('save').download, { type: 'image/jpeg' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch (e) {}
+  } else alert('शेयर उपलब्ध नहीं है। पहले "सेव करें" दबाएँ।');
+};
+$('again').onclick = () => { $('result').classList.add('hide'); $('live').classList.remove('hide'); };
+
+startGeo();
+startCamera();
+</script>
+</body>
+</html>
